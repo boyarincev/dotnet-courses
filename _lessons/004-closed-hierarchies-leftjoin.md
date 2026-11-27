@@ -108,11 +108,15 @@ worker: нет проверки
 
 `Check` — общий тип для `Healthy` и `Issue`. В методе [`Describe` из примера](#snippet-full-program) шаблон `Healthy` выбирает строку «в норме». Шаблон `Issue issue` связывает найденный объект с переменной `issue`, чтобы прочитать его сообщение. Ветка `null` описывает отсутствие проверки. [Выражение switch](https://learn.microsoft.com/dotnet/csharp/language-reference/operators/switch-expression)
 
-`Check` объявлен с `closed`. Если добавить ещё одного прямого наследника, текущий `switch` перестанет покрывать все варианты и компилятор предупредит о пропущенном случае. Общая ветвь `_` подошла бы и для нового типа. [Проверка полноты switch для closed](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/closed#exhaustive-switch-expressions)
+`Check` объявлен с `closed`. Если добавить ещё одного прямого наследника, текущий `switch` перестанет покрывать все варианты. Roslyn выдаст предупреждение `CS8509`. Общая ветвь `_` подошла бы и для нового типа. [Проверка полноты switch для closed](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/closed#exhaustive-switch-expressions)
 
-Нажми «Запустить этот пример» под [программой](#snippet-full-program). В редакторе после объявления `Issue` добавь `public sealed record class Skipped(string Service) : Check(Service);`. Добавь ветвь для `Skipped` в методе `Describe`, а в массив `checks` внутри `Main` добавь `new Skipped("worker")`. Нажми «Запустить текущий код» и проверь, что для `worker` появилась строка с твоим описанием.
+При компиляции браузерный редактор выводит только ошибки. Предупреждение `CS8509` можно увидеть при `dotnet build` в [локальном проекте](#local-run), если добавить новый тип и оставить `Describe` без изменений. В браузере последовательно проверь, что происходит с прежними данными и с новым типом в `checks`.
 
-### Локальный запуск
+1. Нажми «Запустить этот пример» под [программой](#snippet-full-program). В редакторе после объявления `Issue` добавь `public sealed record class Skipped(string Service) : Check(Service);` и нажми «Запустить текущий код». В массиве `checks` пока нет ни одного `Skipped`, поэтому вывод останется прежним.
+2. Добавь `new Skipped("worker")` в массив `checks` внутри `Main` и запусти текущий код. Теперь `Describe` получит `Skipped`. Для него в `switch` нет ветви, поэтому возникнет исключение `SwitchExpressionException`. Браузер покажет сообщение об ошибке выполнения.
+3. Добавь ветвь `Skipped => "проверка пропущена",` в `switch` метода `Describe` и запусти код ещё раз. В отчёте должна появиться строка `worker: проверка пропущена`.
+
+### Локальный запуск {#local-run}
 
 Для запуска локально нужен SDK .NET 11 (11.0.100 или новее). В проекте `net11.0` по умолчанию используется C# 15. Создай проект, замени `Program.cs` [полным примером](#snippet-full-program) и выполни `dotnet run`. [Что нового в C# 15](https://learn.microsoft.com/dotnet/csharp/whats-new/csharp-15#closed-hierarchies)
 

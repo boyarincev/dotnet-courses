@@ -17,7 +17,7 @@ permalink: /
   <a class="course-card" href="{{ '/courses/memory/' | relative_url }}">
     <h2>Память и аллокации в .NET</h2>
     <p>Аллокации, копирование, GC, readonly, Span, временные буферы, пулы и производительные API.</p>
-    <span class="course-meta">Доступно: {{ site.memory_lessons.size }} · Запланировано около 53 уроков</span>
+    <span class="course-meta">Доступно: {{ site.memory_lessons.size }} · Запланировано 73–84 урока</span>
     <strong>Перейти к урокам ↗</strong>
   </a>
 </div>

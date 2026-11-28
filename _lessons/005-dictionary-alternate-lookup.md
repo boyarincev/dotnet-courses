@@ -13,19 +13,25 @@ browser_start_snippet: full-program
 
 ## Зачем это нужно
 
-При разборе журналов и входных сообщений часто извлекают идентификаторы и ищут их в словаре со строковыми ключами. Если идентификатор уже представлен срезом `ReadOnlySpan<char>`, `GetAlternateLookup` позволяет выполнить поиск без создания временной строки. Для этого нужен компаратор, который поддерживает сравнение среза со строкой. Для готового строкового ключа достаточно `Dictionary.TryGetValue`.
+При разборе сообщения идентификатор для поиска может уже лежать в буфере, а словарь хранит ключи другого типа. `GetAlternateLookup` позволяет сразу использовать имеющееся представление ключа, если компаратор умеет сопоставить его с хранимым. Например, можно взять срез строки запроса и найти запись без создания временной строки.
 
-Если одну логику поиска используют с несколькими типами ключей, её можно вынести в обобщённый метод. `allows ref struct` позволяет передавать в такой метод срез `ReadOnlySpan<char>`. Для поиска по одному заранее известному типу достаточно параметра этого типа.
+Если одна логика поиска нужна для нескольких типов входных ключей, её можно вынести в обобщённый метод. `allows ref struct` позволяет использовать в таком методе и типы `ref struct`, к которым относятся срезы `ReadOnlySpan<T>`.
 
 ## 1. Срез строки как ключ поиска
 
 В [полном примере](#snippet-full-program) словарь `limits` хранит лимит `120` для `/orders` и сравнивает ключи без учёта регистра. Строка запроса `GET /ORDERS HTTP/1.1` хранится в переменной `line`, а срез пути — в переменной `route`.
 
-В [уроке №1]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}) мы передавали в метод `ReadOnlySpan<int>`. Здесь `ReadOnlySpan<char>` указывает на символы внутри исходной строки. В `line.AsSpan(start: 4, length: 7)` отсчёт начинается с нуля. Позиция 4 указывает на `/`, а длина 7 захватывает `/ORDERS` целиком. [Перегрузка AsSpan с начальной позицией и длиной](<https://learn.microsoft.com/en-us/dotnet/api/system.memoryextensions.asspan?view=net-9.0#system-memoryextensions-asspan(system-string-system-int32-system-int32)>)
+`ReadOnlySpan<T>` объявлен как `readonly ref struct`. В [уроке №1]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}) элементом среза был `int`. Здесь элемент — `char`, потому что путь состоит из символов исходной строки. Срез `ReadOnlySpan<char>` указывает на эти символы. [Объявление ReadOnlySpan<T>](https://learn.microsoft.com/en-us/dotnet/api/system.readonlyspan-1?view=net-9.0)
 
-## 2. .NET 9 и C# 13 · Поиск по ключу другого типа
+В `line.AsSpan(start: 4, length: 7)` отсчёт начинается с нуля. Позиция 4 указывает на `/`, а длина 7 захватывает `/ORDERS` целиком. [Перегрузка AsSpan с начальной позицией и длиной](<https://learn.microsoft.com/en-us/dotnet/api/system.memoryextensions.asspan?view=net-9.0#system-memoryextensions-asspan(system-string-system-int32-system-int32)>)
 
-Метод `Dictionary<TKey, TValue>.GetAlternateLookup<TAlternateKey>()` возвращает структуру `AlternateLookup<TAlternateKey>`. Через неё можно искать в том же словаре. `TKey` — тип хранимых ключей, в примере это `string`. `TAlternateKey` — тип ключа, который передаём при поиске, в примере это `ReadOnlySpan<char>`. [Сигнатуры в .NET 9](https://github.com/dotnet/runtime/blob/v9.0.0/src/libraries/System.Collections/ref/System.Collections.cs#L673-L704)
+## 2. .NET 9 · Поиск по ключу другого типа
+
+Метод `Dictionary<TKey, TValue>.GetAlternateLookup<TAlternateKey>()` возвращает структуру `AlternateLookup<TAlternateKey>`. Через неё можно искать в том же словаре. `TKey` задан типом словаря и определяет, какие ключи в нём хранятся. `TAlternateKey` задаём при вызове `GetAlternateLookup`. Это тип входного ключа для поиска. [Документация GetAlternateLookup](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.getalternatelookup?view=net-9.0)
+
+Компаратор словаря должен реализовывать `IAlternateEqualityComparer<TAlternateKey, TKey>` для нужной пары типов. Например, в `Dictionary<Guid, int>` можно искать по двоичному идентификатору, представленному срезом из 16 байтов. Для этого нужен собственный компаратор, который реализует `IEqualityComparer<Guid>` и `IAlternateEqualityComparer<ReadOnlySpan<byte>, Guid>`. Если байты представляют тот же `Guid`, их хеш должен совпасть с хешем хранимого ключа. [Документация IAlternateEqualityComparer](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ialternateequalitycomparer-2?view=net-9.0)
+
+Ниже сигнатуры двух методов, которые используем в программе. [Полные сигнатуры в исходниках .NET 9](https://github.com/dotnet/runtime/blob/v9.0.0/src/libraries/System.Collections/ref/System.Collections.cs#L673-L704)
 
 ~~~csharp
 public AlternateLookup<TAlternateKey> GetAlternateLookup<TAlternateKey>()
@@ -37,9 +43,17 @@ public bool TryGetValue(TAlternateKey key, out TValue value);
 
 `TryGetValue` возвращает `true`, если ключ найден, и записывает значение в `value`. При отсутствии ключа получаем `false` и значение по умолчанию, для `int` это `0`. Значение `0` само по себе не сообщает, был ли ключ найден. [Документация TryGetValue](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.alternatelookup-1.trygetvalue?view=net-9.0)
 
-Для поиска по срезу компаратор словаря должен уметь сравнивать срез со строковым ключом. `StringComparer.OrdinalIgnoreCase` поддерживает `ReadOnlySpan<char>` как альтернативный ключ и сравнивает без учёта регистра. Когда ключ уже имеет тип `string`, вызывай обычный `Dictionary.TryGetValue`. При несовместимом компараторе вызов `GetAlternateLookup` выбросит `InvalidOperationException`. Если совместимость заранее неизвестна, её можно проверить через `TryGetAlternateLookup`. [Поиск по срезу в .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/libraries#collection-lookups-with-spans) · [Исключения GetAlternateLookup](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.getalternatelookup?view=net-9.0#exceptions) · [Документация TryGetAlternateLookup](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.trygetalternatelookup?view=net-9.0)
+В примере хранимые ключи имеют тип `string`, а путь поступает в поиск как `ReadOnlySpan<char>`. Встроенный `StringComparer.OrdinalIgnoreCase` поддерживает эту пару типов и сравнивает без учёта регистра. Когда ключ уже имеет тип `string`, вызывай обычный `Dictionary.TryGetValue`. При несовместимом компараторе вызов `GetAlternateLookup` выбросит `InvalidOperationException`. Если совместимость заранее неизвестна, её можно проверить через `TryGetAlternateLookup`. [Поиск по срезу в .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/libraries#collection-lookups-with-spans) · [Исключения GetAlternateLookup](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.getalternatelookup?view=net-9.0#exceptions) · [Документация TryGetAlternateLookup](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.trygetalternatelookup?view=net-9.0)
 
-По умолчанию `ref struct` нельзя подставить вместо обобщённого параметра типа. `allows ref struct` разрешает подставить такой тип, в том числе `ReadOnlySpan<char>`. Правила безопасности такого значения продолжают действовать. Например, его нельзя упаковать в `object`. В [примере](#snippet-full-program) метод `TryReadRoute<TAlternateKey>` повторяет `where TAlternateKey : notnull, allows ref struct`, чтобы передать параметр в `GetAlternateLookup`. `notnull` указывает, что ожидается тип ключа, который не допускает `null`. `allows ref struct` ставится последним. [Ограничения параметров типа](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters#allows-ref-struct)
+## 3. C# 13 · Срез как аргумент обобщённого метода
+
+В [полном примере](#snippet-full-program) метод `TryReadRoute<TAlternateKey>` принимает словарь `Dictionary<string, int>` и входной ключ типа `TAlternateKey`. Метод обобщает только тип входного ключа. В вызове `TryReadRoute(limits, route, out int limit)` компилятор выводит `TAlternateKey` из аргумента `route`. Получается `ReadOnlySpan<char>`.
+
+Если убрать `allows ref struct` из объявления `TryReadRoute`, компилятор отклонит этот вызов. `ReadOnlySpan<char>` — это `ref struct`, а для такого аргумента типа требуется `allows ref struct`. Когда все вызовы передают один тип входного ключа, достаточно обычного параметра `ReadOnlySpan<char> route`. Такой метод может вызвать `limits.GetAlternateLookup<ReadOnlySpan<char>>()`, поскольку сигнатура самого `GetAlternateLookup` допускает `ref struct`.
+
+`allows ref struct` допускает и другие `ref struct`, например `ReadOnlySpan<byte>`, при соблюдении остальных ограничений. Это правило компилятора. При получении `GetAlternateLookup<TAlternateKey>()` словарь отдельно проверяет, поддерживает ли его компаратор выбранный тип входного ключа. В примере `StringComparer.OrdinalIgnoreCase` поддерживает символьный срез. Вызов `TryReadRoute` с `ReadOnlySpan<byte>` скомпилируется, а `GetAlternateLookup` внутри него выбросит `InvalidOperationException`, поскольку компаратор этой пары не поддерживает.
+
+`notnull` выражает ожидание, что тип ключа не допускает `null`. При включённом nullable-анализе нарушение приводит к предупреждению. [Ограничение notnull](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters#notnull-constraint) `allows ref struct` ставится последним. В обобщённом методе действуют правила безопасности ссылок, например аргумент потенциального типа `ref struct` нельзя упаковать в `object`. [Ограничения параметров типа](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters#allows-ref-struct)
 
 ## Запусти пример
 
@@ -97,13 +111,13 @@ static bool TryReadRoute<TAlternateKey>(
 
 ## Напиши код сам · TASK-005 {#lesson-task}
 
-У тебя есть словарь лимитов и два ключа для одного запроса — маршрут и резервный маршрут. Реализуй `TryReadLimit` примерно за 10–12 минут. Сигнатура уже поддерживает обобщённый `TAlternateKey`, а первый ключ для проверки получен из среза строки.
+У тебя есть словарь лимитов и два ключа для одного запроса — маршрут и резервный маршрут. Реализуй `TryReadLimit` примерно за 10–12 минут. В одном вызове оба ключа имеют один тип `TAlternateKey`. В проверках это `ReadOnlySpan<char>`.
 
 - Сначала ищи `route`. Если он найден, верни `true` и его лимит через `limit`. Нулевой лимит тоже считается найденным.
 - Если `route` отсутствует, ищи `fallback`. При совпадении верни `true` и его лимит.
 - Если в словаре нет ни одного из ключей, верни `false` и установи `limit` в `0`.
 
-Возьми за ориентир метод [`TryReadRoute` в примере](#snippet-full-program). В нём `GetAlternateLookup<TAlternateKey>()` создаёт `lookup`, а `lookup.TryGetValue(key: route, out limit)` ищет ключ. Правила сравнения задаёт готовый словарь, его компаратор совместим с типом обоих ключей. `Assert` проверяют результат поиска. При ревью кода проверь, что резервный ключ запрашивается только при отсутствии основного.
+Возьми за ориентир метод [`TryReadRoute` в примере](#snippet-full-program). Получи `lookup` вызовом `limits.GetAlternateLookup<TAlternateKey>()`. Чтобы поискать ключ, вызови `lookup.TryGetValue(key: route, out limit)`. Правила сравнения задаёт готовый словарь, его компаратор совместим с типом обоих ключей. `Assert` проверяют результат поиска. При ревью кода проверь, что резервный ключ запрашивается только при отсутствии основного.
 
 Открой заготовку, заполни метод и нажми «Запустить текущий код». Для локальной проверки нажми «Скачать Program.cs» под редактором, замени файл в проекте `RouteLookup` и выполни `dotnet run`.
 
@@ -177,7 +191,5 @@ return limits.GetAlternateLookup<TAlternateKey>().TryGetValue(route, out limit);
 </script>
 
 <details><summary>Подсказка</summary><p>Выбирай, переходить ли к резервному ключу, по значению <code>bool</code> от первого поиска.</p></details>
-
-`allows ref struct` допускает срез в обобщённом методе. `GetAlternateLookup` ищет по срезу с правилами сравнения исходного словаря.
 
 На повторении объясни, какой тип ключа хранится в словаре и какой тип ключа принимает поиск. Затем придумай вход, на котором проверка `limit != 0` вместо результата первого `TryGetValue` в `TryReadLimit` меняет поведение программы.

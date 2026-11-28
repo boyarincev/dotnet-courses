@@ -178,39 +178,38 @@
           return;
         }
       }
-      if (!api.setCode(code, {focus: run})) {
+      if (!api.setCode(code, {focus: false})) {
         show(button, "Редактор ещё не готов к загрузке.");
         return;
       }
       lastLoadedCode = code;
     }
+    if (run) {
+      show(button, savedPractice ? "Черновик задания сохранён. Результат примера появится в консоли." : "Результат появится в консоли редактора.");
+    }
+    const heading = frame.contentDocument?.getElementById("editor-heading");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({preventScroll: true});
+    }
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const scrollOptions = {behavior: reduceMotion ? "instant" : "smooth", block: "start"};
+    frame.contentWindow.scrollTo({top: 0, behavior: "instant"});
+    frame.scrollIntoView({behavior: run || reduceMotion ? "instant" : "smooth", block: "start"});
     if (!run) {
-      const heading = frame.contentDocument?.getElementById("editor-heading");
-      if (heading) {
-        heading.tabIndex = -1;
-        heading.focus({preventScroll: true});
-      }
-      frame.contentWindow.scrollTo({top: 0, behavior: "instant"});
-      frame.scrollIntoView(scrollOptions);
       show(button, "Код задания открыт. Кнопка запуска находится под кодом.");
       return true;
     }
-    frame.scrollIntoView(scrollOptions);
-    show(button, savedPractice ? "Черновик задания сохранён. Результат примера появится в консоли." : "Результат появится в консоли редактора.");
-    if (code === current) {
-      if (!api.run()) show(button, "Запуск не начался. Проверь кнопку запуска.");
-      return;
-    }
-    // Give the Blazor oninput binding a turn to receive the replacement.
-    setTimeout(() => {
-      if (api.getCode() !== code) {
-        show(button, "Код изменился. Запусти текущую версию из редактора.");
-      } else if (!api.run()) {
-        show(button, "Запуск не начался. Проверь кнопку запуска.");
-      }
-    }, 170);
+    // Paint the editor before Roslyn can block the main thread. Keep the
+    // existing Blazor oninput delay when a new source was loaded.
+    window.requestAnimationFrame(() => {
+      setTimeout(() => {
+        if (api.getCode() !== code) {
+          show(button, "Код изменился. Запусти текущую версию из редактора.");
+        } else if (!api.run()) {
+          show(button, "Запуск не начался. Проверь кнопку запуска.");
+        }
+      }, code === current ? 0 : 170);
+    });
   }
 
   const codeBlock = block => block?.matches("pre") ? block : block?.querySelector("pre");

@@ -123,9 +123,25 @@ async function verifyLessonExample(browser, lesson) {
         await page.waitForFunction(expected => document.getElementById("course-compiler").contentWindow
             .DotnetBrowserEditor.getCode().trimEnd() === expected, example.code.trimEnd());
         assert.equal(await feedback.textContent(), "", `${route}: a ready editor needs no run message`);
-        await page.locator(`button[data-example-id="${startSnippet}"]`).click();
+        const runExample = page.locator(`button[data-example-id="${startSnippet}"]`);
+        await runExample.evaluate(button => {
+            const frame = document.getElementById("course-compiler");
+            const editor = frame.contentWindow.DotnetBrowserEditor;
+            const run = editor.run;
+            let scrolled = false;
+            button.addEventListener("click", () => {
+                window.addEventListener("scroll", () => { scrolled = true; }, { once: true });
+            }, { capture: true, once: true });
+            editor.run = function () {
+                frame.dataset.scrolledBeforeRun = String(scrolled && Math.abs(frame.getBoundingClientRect().top) < 2);
+                return run.call(this);
+            };
+        });
+        await runExample.click();
         const output = frame.locator("#output");
         await output.locator("pre").first().waitFor({ state: "attached" });
+        assert.equal(await iframe.getAttribute("data-scrolled-before-run"), "true",
+            `${route}: the lesson must scroll to the editor before starting the example`);
         assert.equal(await output.textContent(), example.output, `Output of ${route} (${startSnippet})`);
         console.log(`${route}: ran the starting example and checked its output against the lesson`);
 

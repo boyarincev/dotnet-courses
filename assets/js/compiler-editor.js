@@ -34,17 +34,17 @@
   if (embeddedLesson) {
     document.documentElement.classList.add("course-editor-embedded");
     document.documentElement.lang = "ru";
-    const scriptUrl = document.currentScript?.src;
-    if (scriptUrl) {
-      const stylesheet = new URL("../css/compiler-editor.css", scriptUrl);
-      const revision = new URL(scriptUrl).searchParams.get("v");
-      if (revision !== null) stylesheet.searchParams.set("v", revision);
-      const link = document.createElement("link");
-      link.id = "course-editor-style";
-      link.rel = "stylesheet";
-      link.href = stylesheet.href;
-      document.head.append(link);
-    }
+  }
+  const scriptUrl = document.currentScript?.src;
+  if (scriptUrl) {
+    const stylesheet = new URL("../css/compiler-editor.css", scriptUrl);
+    const revision = new URL(scriptUrl).searchParams.get("v");
+    if (revision !== null) stylesheet.searchParams.set("v", revision);
+    const link = document.createElement("link");
+    link.id = "course-editor-style";
+    link.rel = "stylesheet";
+    link.href = stylesheet.href;
+    document.head.append(link);
   }
   const courseId = pageParams.get("course") || "standalone";
   const lessonId = pageParams.get("lesson") || "0";
@@ -397,8 +397,6 @@
         const input = instance.getInputField();
         input.setAttribute("aria-label", "Код C#");
         input.setAttribute("aria-describedby", "editor-instructions");
-      } else {
-        instance.setSize("100%", 430);
       }
       instance.on("change", cm => {
         synchronize(cm);

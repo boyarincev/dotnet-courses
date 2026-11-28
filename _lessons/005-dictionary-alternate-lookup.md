@@ -21,7 +21,7 @@ browser_start_snippet: full-program
 
 В [полном примере](#snippet-full-program) словарь `limits` хранит лимит `120` для `/orders` и сравнивает ключи без учёта регистра. Строка запроса `GET /ORDERS HTTP/1.1` хранится в переменной `line`, а срез пути — в переменной `route`.
 
-`ReadOnlySpan<T>` объявлен как `readonly ref struct`. В [уроке №1]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}) элементом среза был `int`. Здесь элемент — `char`, потому что путь состоит из символов исходной строки. Срез `ReadOnlySpan<char>` указывает на эти символы. [Объявление ReadOnlySpan<T>](https://learn.microsoft.com/en-us/dotnet/api/system.readonlyspan-1?view=net-9.0)
+`ReadOnlySpan<T>` объявлен как `readonly ref struct`. В [уроке №1]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}) элементом среза был `int`. Здесь элемент — `char`, потому что путь состоит из символов исходной строки. Срез `ReadOnlySpan<char>` указывает на эти символы. [Объявление `ReadOnlySpan<T>`](https://learn.microsoft.com/en-us/dotnet/api/system.readonlyspan-1?view=net-9.0)
 
 В `line.AsSpan(start: 4, length: 7)` отсчёт начинается с нуля. Позиция 4 указывает на `/`, а длина 7 захватывает `/ORDERS` целиком. [Перегрузка AsSpan с начальной позицией и длиной](<https://learn.microsoft.com/en-us/dotnet/api/system.memoryextensions.asspan?view=net-9.0#system-memoryextensions-asspan(system-string-system-int32-system-int32)>)
 

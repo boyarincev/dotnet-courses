@@ -58,11 +58,11 @@ var stats = calls.AggregateBy(
 ~~~
 {: #output-aggregateby }
 
-Если опустить `keyComparer`, для определения равенства ключей применяется [компаратор по умолчанию для их типа](<https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.-ctor?view=net-9.0#system-collections-generic-dictionary-2-ctor(system-collections-generic-iequalitycomparer((-0)))>). Когда начальное значение зависит от ключа, используй [перегрузку с `seedSelector`](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.aggregateby?view=net-9.0#overloads).
+Если опустить `keyComparer`, для определения равенства ключей применяется [компаратор по умолчанию для их типа](<https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.-ctor?view=net-9.0#system-collections-generic-dictionary-2-ctor(system-collections-generic-iequalitycomparer((-0)))>). Когда начальное значение зависит от ключа, используй [перегрузку с `seedSelector`](<https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.aggregateby?view=net-9.0#system-linq-enumerable-aggregateby-3(system-collections-generic-ienumerable((-0))-system-func((-0-1))-system-func((-1-2))-system-func((-2-0-2))-system-collections-generic-iequalitycomparer((-1)))>).
 
 Метод возвращает **`IEnumerable<KeyValuePair<TKey, TAccumulate>>`**. Как и в `CountBy`, вычисление отложено. Реализация .NET 9 для непустого входа читает весь источник и сохраняет в словаре одно накопленное значение на ключ перед выдачей первой пары. При повторном перечислении метод заново читает источник. [Итератор AggregateBy в .NET 9](https://github.com/dotnet/runtime/blob/v9.0.0/src/libraries/System.Linq/src/System/Linq/AggregateBy.cs#L66-L99)
 
-В полном примере ниже [`ToArray()` вычисляет сводку сразу и сохраняет её в массиве](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.toarray?view=net-10.0#remarks). И вывод в консоль, и отчёт читают этот массив.
+В полном примере ниже [`ToArray()` вычисляет сводку сразу и сохраняет её в массиве](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.toarray?view=net-10.0#definition). И вывод в консоль, и отчёт читают этот массив.
 
 **Когда пригодится `GroupBy`.** Если нужно перечислить отдельные запросы по маршруту, например посмотреть статус и длительность каждого запроса к `/orders`, используй `GroupBy`. В результате `GroupBy` для каждого маршрута доступны ключ группы и входящие в неё записи `HttpCall`. В результате этого вызова `AggregateBy` для каждого маршрута доступны ключ и накопленный итог `(Count, TotalMs)`.
 

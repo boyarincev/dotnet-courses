@@ -19,7 +19,7 @@ browser_start_snippet: full-program
 
 ## 1. .NET 9: ключ и позиция
 
-`OrderedDictionary<TKey, TValue>` хранит пары в заданном порядке. `Add` добавляет пару в конец, а `Insert` помещает её на указанную позицию и сдвигает следующие пары. Представь словарь `entries` со счётчиками ошибок сервисов. Через `entries["gateway"]` получаем число ошибок по имени. `GetAt(int index)` возвращает пару «имя, число ошибок» на позиции `index`. Допустимы позиции от `0` до `Count - 1`. За этими границами метод выбрасывает `ArgumentOutOfRangeException`. [Документация OrderedDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ordereddictionary-2?view=net-9.0) · [Документация GetAt](https://learn.microsoft.com/dotnet/api/system.collections.generic.ordereddictionary-2.getat?view=net-9.0#exceptions)
+`OrderedDictionary<TKey, TValue>` хранит пары в заданном порядке. `Add` добавляет пару в конец, а `Insert` помещает её на указанную позицию и сдвигает следующие пары. Представь словарь `entries` со счётчиками ошибок сервисов. Через `entries["gateway"]` получаем число ошибок по имени. `GetAt(int index)` возвращает пару «имя, число ошибок» на позиции `index`. Допустимы позиции от `0` до `Count - 1`. За этими границами метод выбрасывает `ArgumentOutOfRangeException`. [Документация OrderedDictionary](https://learn.microsoft.com/dotnet/api/system.collections.generic.ordereddictionary-2?view=net-9.0) · [Документация GetAt](<https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ordereddictionary-2.getat?view=net-9.0#system-collections-generic-ordereddictionary-2-getat(system-int32)>)
 
 ```csharp
 public KeyValuePair<TKey, TValue> GetAt(int index);
@@ -239,7 +239,7 @@ return entries.GetAt(index: position.Value);
 
 <details>
 <summary>Подсказка</summary>
-<p><code>GetAt</code> принимает позицию с начала. <a href="https://learn.microsoft.com/dotnet/api/system.index.getoffset?view=net-9.0#remarks"><code>Index.GetOffset(int length)</code></a> переводит индекс в такую позицию. Допустимость полученного смещения проверяет <code>GetAt</code>. Подумай, какую длину передать <code>GetOffset</code>.</p>
+<p><code>GetAt</code> принимает позицию с начала. <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/ranges#182-the-index-type"><code>Index.GetOffset(int length)</code></a> переводит индекс в такую позицию. Допустимость полученного смещения проверяет <code>GetAt</code>. Подумай, какую длину передать <code>GetOffset</code>.</p>
 </details>
 
 На повторении раздели три случая: доступ по строковому ключу, доступ по позиции с начала и доступ относительно конца. Для каждого назови тип результата.

@@ -19,7 +19,7 @@ browser_start_snippet: full-program
 ## Что вспомнить
 
 - В [уроке №1]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}) считали частоты через `CountBy`. Метод возвращает пары `KeyValuePair<TKey, int>`. `Key` — ключ, `Value` — число вхождений. Ключа, которого нет во входной последовательности, среди этих пар не будет. [Сигнатура CountBy](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.countby?view=net-9.0#definition)
-- В [уроке №4]({{ '/courses/csharp-dotnet-9-11/lessons/004-closed-hierarchies-leftjoin/' | relative_url }}) соединяли каталог с результатами проверок через `LeftJoin`. Селектор результата получает элемент слева и совпавший элемент справа. Если пары нет, второй аргумент получает `default(TInner)`. Порядок элементов слева сохраняется. [Документация LeftJoin](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.leftjoin?view=net-10.0) · [Порядок и результат без совпадения в .NET 10](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Linq/src/System/Linq/LeftJoin.cs#L241-L266)
+- В [уроке №4]({{ '/courses/csharp-dotnet-9-11/lessons/004-closed-hierarchies-leftjoin/' | relative_url }}) соединяли каталог с результатами проверок через `LeftJoin`. Селектор результата получает элемент слева и совпавший элемент справа. Если пары нет, второй аргумент получает `default(TInner)`. Порядок элементов слева сохраняется. [Документация LeftJoin](<https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.leftjoin?view=net-10.0#system-linq-enumerable-leftjoin-4(system-collections-generic-ienumerable((-0))-system-collections-generic-ienumerable((-1))-system-func((-0-2))-system-func((-1-2))-system-func((-0-1-3)))>) · [Порядок и результат без совпадения в .NET 10](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Linq/src/System/Linq/LeftJoin.cs#L241-L266)
 
 Для подсчёта используем `CountBy` с необязательным компаратором, а для соединения — перегрузку `LeftJoin` с пятью параметрами.
 
@@ -39,7 +39,7 @@ public static IEnumerable<TResult> LeftJoin<TOuter, TInner, TKey, TResult>(
 ~~~
 {: #countby-leftjoin-signatures }
 
-В сигнатуре `TInner?` учитывает, что совпадение может отсутствовать. Для ссылочного типа справа `default(TInner)` даёт `null`. Когда `TInner` — структура, селектор получает значение этой структуры. Например, для `int` это `0`. [Значения по умолчанию для типов C#](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/default-values)
+В сигнатуре `TInner?` учитывает, что совпадение может отсутствовать. Для ссылочного типа справа `default(TInner)` даёт `null`. Когда `TInner` — структура, селектор получает значение этой структуры. Например, для `int` это `0`. [Аннотация `T?` для параметров типа](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/nullable-reference-types#generics) · [Значения по умолчанию для типов C#](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/default-values)
 
 ## Запусти пример
 

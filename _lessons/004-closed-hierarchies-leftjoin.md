@@ -21,7 +21,7 @@ browser_start_snippet: full-program
 
 В .NET 10 появился метод `Enumerable.LeftJoin`. Раньше левое соединение записывали через `join … into` и `from … in …DefaultIfEmpty()`. В синтаксисе методов для этого сочетали `GroupJoin`, `SelectMany` и `DefaultIfEmpty()`. [Левое соединение в LINQ до .NET 10](https://learn.microsoft.com/en-us/dotnet/csharp/linq/standard-query-operators/join-operations#emulate-a-left-outer-join)
 
-Ниже сигнатура перегрузки с пятью параметрами, которую используем в уроке. `outer` и `inner` — левая и правая последовательности. Две функции `outerKeySelector` и `innerKeySelector` определяют, по каким ключам искать совпадения. Перегрузка использует компаратор по умолчанию. [Документация Enumerable.LeftJoin](https://learn.microsoft.com/dotnet/api/system.linq.enumerable.leftjoin?view=net-10.0#overloads)
+Ниже сигнатура перегрузки с пятью параметрами, которую используем в уроке. `outer` и `inner` — левая и правая последовательности. Две функции `outerKeySelector` и `innerKeySelector` определяют, по каким ключам искать совпадения. Перегрузка использует компаратор по умолчанию. [Документация Enumerable.LeftJoin](<https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.leftjoin?view=net-10.0#system-linq-enumerable-leftjoin-4(system-collections-generic-ienumerable((-0))-system-collections-generic-ienumerable((-1))-system-func((-0-2))-system-func((-1-2))-system-func((-0-1-3)))>)
 
 ```csharp
 public static IEnumerable<TResult> LeftJoin<TOuter, TInner, TKey, TResult>(
@@ -98,11 +98,11 @@ worker: нет проверки
 
 ### Как получились строки отчёта
 
-В методе [`Main` из примера](#snippet-full-program) вызов `services.LeftJoin(...)` сопоставляет имя из каталога со свойством `Check.Service`. Компаратор по умолчанию для строк учитывает регистр. `resultSelector` формирует строку из имени и результата `Describe(check)`. [Сравнение строк на равенство](https://learn.microsoft.com/dotnet/csharp/language-reference/operators/equality-operators#string-equality)
+В методе [`Main` из примера](#snippet-full-program) вызов `services.LeftJoin(...)` сопоставляет имя из каталога со свойством `Check.Service`. Компаратор по умолчанию для строк учитывает регистр. `resultSelector` формирует строку из имени и результата `Describe(check)`. [Компаратор по умолчанию](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.equalitycomparer-1.default?view=net-10.0#definition) · [Сравнение через `String.Equals`](<https://learn.microsoft.com/en-us/dotnet/api/system.string.equals?view=net-10.0#system-string-equals(system-string)>)
 
 `api` идёт первым в каталоге. У него две проверки, поэтому получаем две строки в порядке записей в `checks`. У `worker` совпадений нет, и вторым аргументом в `resultSelector` приходит `null`, значение по умолчанию для ссылочного типа `Check`. Поэтому `Describe` возвращает «нет проверки». [Порядок обхода в LeftJoin для .NET 10](https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/System.Linq/src/System/Linq/LeftJoin.cs#L241-L265)
 
-Как и в [уроке №3]({{ '/courses/csharp-dotnet-9-11/lessons/003-ordered-dictionary-extension-indexers/' | relative_url }}), исходная коллекция задаёт порядок строк. Здесь это каталог `services`. Соединение выполняется, когда `foreach` перечисляет `lines`. [Отложенное выполнение LeftJoin](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.leftjoin?view=net-10.0#remarks)
+Как и в [уроке №3]({{ '/courses/csharp-dotnet-9-11/lessons/003-ordered-dictionary-extension-indexers/' | relative_url }}), исходная коллекция задаёт порядок строк. Здесь это каталог `services`. Соединение выполняется, когда `foreach` перечисляет `lines`. [Отложенное выполнение LeftJoin](<https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.leftjoin?view=net-10.0#system-linq-enumerable-leftjoin-4(system-collections-generic-ienumerable((-0))-system-collections-generic-ienumerable((-1))-system-func((-0-2))-system-func((-1-2))-system-func((-0-1-3)))>)
 
 ### Как `closed` помогает проверить `switch`
 

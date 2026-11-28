@@ -127,13 +127,17 @@ cd ServiceChecks
 
 ## Напиши код сам · TASK-004 {#lesson-task}
 
-Реализуй `BuildRows`, который возвращает строки отчёта по клиентам в массиве `ClientRow[]`. Сопоставь каждое имя из `clients` со свойством `Client` у записей из `summaries` через `LeftJoin`. Сравнивай имена с учётом регистра.
+Реализуй `BuildRows`. Отчёт по каталогу клиентов должен показывать, сколько запросов зафиксировано, почему не удалось получить сводку или что записей о клиенте нет. Верни строки отчёта в массиве `ClientRow[]`.
 
-- Для каждой найденной по имени сводки добавь в результат `WithSummary` с именем клиента и количеством запросов из `Requests`. Ноль запросов — допустимое значение найденной сводки.
-- Если для имени клиента сводок нет, добавь один `WithoutSummary` с этим именем.
-- Сохрани порядок имён в `clients`. Для каждого элемента `clients` сохрани порядок совпавших сводок в `summaries`. Если `clients` пуст, верни пустой массив.
+Сопоставь имена из `clients` со свойством `Client` у записей из `summaries` через `LeftJoin`, учитывая регистр. Для каждого имени верни по строке на каждую совпавшую запись или одну строку, если совпадений нет. В селекторе результата используй выражение `switch` с отдельной ветвью для каждого варианта `ClientSummary?`:
 
-Открой заготовку, заполни тело метода и нажми «Запустить текущий код». Для локальной проверки нажми «Скачать Program.cs» под редактором, замени файл в проекте `ServiceChecks` и выполни `dotnet run` в каталоге проекта.
+- `ReceivedSummary` даёт `WithSummary` с именем клиента и количеством запросов из `Requests`. Ноль запросов — допустимое значение.
+- `FailedSummary` даёт `WithSummaryError` с именем клиента и причиной сбоя из `Reason`.
+- `null` означает, что совпавшей записи нет. Верни `WithoutSummary` с именем клиента.
+
+Сохрани порядок имён в `clients` и порядок совпавших записей из `summaries` для каждого имени. Для пустого каталога верни пустой массив.
+
+Открой заготовку, заполни тело метода и нажми «Запустить текущий код». `Assert` сверят строки отчёта. По своему коду проверь вызов `LeftJoin` и наличие отдельных ветвей для двух типов записей и `null`. Для локальной проверки нажми «Скачать Program.cs» под редактором, замени файл в проекте `ServiceChecks` и выполни `dotnet run` в каталоге проекта.
 
 ```csharp
 using System;
@@ -141,9 +145,13 @@ using System.Linq;
 
 #nullable enable
 
-public sealed record class ClientSummary(string Client, int Requests);
+public closed record class ClientSummary(string Client);
+public sealed record class ReceivedSummary(string Client, int Requests) : ClientSummary(Client);
+public sealed record class FailedSummary(string Client, string Reason) : ClientSummary(Client);
+
 public closed record class ClientRow(string Client);
 public sealed record class WithSummary(string Client, int Requests) : ClientRow(Client);
+public sealed record class WithSummaryError(string Client, string Reason) : ClientRow(Client);
 public sealed record class WithoutSummary(string Client) : ClientRow(Client);
 
 public static class Program
@@ -151,13 +159,15 @@ public static class Program
     // BEGIN TASK-004
     static ClientRow[] BuildRows(string[] clients, ClientSummary[] summaries)
     {
-        // Сопоставь каждое имя из clients со свойством Client у записей из summaries.
-        // Используй LeftJoin и сравнивай имена с учётом регистра.
-        // Для каждой найденной сводки добавь в результат WithSummary с именем
-        // клиента и количеством запросов из Requests. Ноль запросов допустим.
-        // Если для имени сводок нет, добавь один WithoutSummary с этим именем.
-        // Сохрани порядок clients и порядок совпадений в summaries для каждого элемента clients.
-        // Если clients пуст, верни пустой массив.
+        // Собери строки отчёта для всех имён из clients.
+        // Сопоставь имена с Client у записей из summaries через LeftJoin с учётом регистра.
+        // Для каждого совпадения верни строку, для имени без совпадений — одну строку.
+        // В селекторе результата используй switch по ClientSummary? с отдельными ветвями.
+        // ReceivedSummary → WithSummary с именем и числом запросов из Requests. Ноль допустим.
+        // FailedSummary → WithSummaryError с именем и причиной сбоя из Reason.
+        // null → WithoutSummary с именем, если совпадений нет.
+        // Сохрани порядок clients и совпадений из summaries для каждого имени.
+        // Для пустого каталога верни пустой массив.
         throw new NotImplementedException();
     }
     // END TASK-004
@@ -167,15 +177,17 @@ public static class Program
         string[] clients = ["north", "south", "east"];
         ClientSummary[] summaries =
         [
-            new("east", 0),
-            new("south", 9),
-            new("NORTH", 99),
-            new("south", 3)
+            new ReceivedSummary("east", 0),
+            new ReceivedSummary("south", 9),
+            new ReceivedSummary("NORTH", 99),
+            new FailedSummary("south", "тайм-аут"),
+            new ReceivedSummary("south", 3)
         ];
         ClientRow[] expected =
         [
             new WithoutSummary("north"),
             new WithSummary("south", 9),
+            new WithSummaryError("south", "тайм-аут"),
             new WithSummary("south", 3),
             new WithSummary("east", 0)
         ];
@@ -183,6 +195,8 @@ public static class Program
         var rows = BuildRows(clients, summaries);
         Assert(rows.Any(row => row is WithoutSummary { Client: "north" }),
             "Для клиента north отсутствует строка WithoutSummary.");
+        Assert(rows.Any(row => row is WithSummaryError { Client: "south", Reason: "тайм-аут" }),
+            $"Для клиента south ожидалась строка об ошибке «тайм-аут». Получено: {DescribeRows(rows)}.");
         Assert(rows.SequenceEqual(expected),
             $"Строки отчёта или их порядок неверны. Ожидалось: {DescribeRows(expected)}. " +
             $"Получено: {DescribeRows(rows)}.");
@@ -202,7 +216,9 @@ public static class Program
         string.Join(", ", rows.Select(row => row switch
         {
             WithSummary found => $"{found.Client}={found.Requests}",
-            WithoutSummary missing => $"{missing.Client} без сводки"
+            WithSummaryError failed => $"{failed.Client} ошибка: {failed.Reason}",
+            WithoutSummary missing => $"{missing.Client} без сводки",
+            null => "(строка не заполнена)"
         }));
 
     private static void Assert(bool condition, string failureMessage)
@@ -215,12 +231,18 @@ public static class Program
 {: #practice-program }
 
 <script type="text/plain" id="practice-wrong-body">
-return clients.Select(client => (ClientRow)new WithoutSummary(client)).ToArray();
+return clients.LeftJoin(
+    summaries,
+    client => client,
+    summary => summary.Client,
+    (client, summary) => summary is ReceivedSummary received
+        ? (ClientRow)new WithSummary(client, received.Requests)
+        : new WithoutSummary(client)).ToArray();
 </script>
 
 <details>
 <summary>Подсказка</summary>
-<p>В <code>BuildRows</code> селектор результата можно оформить локальной функцией <code>static ClientRow Project(string client, ClientSummary? summary)</code>. В <code>client</code> поступает имя из <code>clients</code>, в <code>summary</code> — найденная по этому имени сводка или <code>null</code>. Явный тип результата <code>ClientRow</code> позволяет вернуть из <code>Project</code> любой из двух вариантов строки, <code>WithSummary</code> или <code>WithoutSummary</code>. Передай <code>Project</code> в параметр <code>resultSelector</code> в <a href="#leftjoin-signature">показанной перегрузке <code>LeftJoin</code></a>.</p>
+<p>Селектор результата можно оформить локальной функцией <code>static ClientRow Project(string client, ClientSummary? summary)</code>. <code>LeftJoin</code> передаёт ей имя из каталога и совпавшую запись или <code>null</code>. Явный тип результата <code>ClientRow</code> позволяет вернуть любой из трёх вариантов строки. Передай <code>Project</code> в параметр <code>resultSelector</code> в <a href="#leftjoin-signature">показанной перегрузке <code>LeftJoin</code></a>.</p>
 </details>
 
 На повторении вернись к [программе](#snippet-full-program). В `Main` найди `resultSelector` и объясни, откуда берётся строка для сервиса без проверок. Затем посмотри на `switch` в `Describe`. О чём предупредит компилятор, если у `Check` появится ещё один прямой наследник без подходящей ветви?

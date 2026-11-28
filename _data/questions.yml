@@ -351,7 +351,7 @@
     сводка, и клиент без пары. Запиши ожидаемые типы строк и значения полей.
     Какие строки выдаст ошибочный метод?
   answer: |-
-    Клиенты ["beta", "alpha"], сводки [ClientSummary("beta", 0)]. Ожидаются WithSummary("beta", 0) и WithoutSummary("alpha") в этом порядке. Вариант с Join выдаст только WithSummary("beta", 0).
+    Клиенты ["beta", "alpha"], записи [ReceivedSummary("beta", 0)]. Ожидаются WithSummary("beta", 0) и WithoutSummary("alpha") в этом порядке. Вариант с Join выдаст только WithSummary("beta", 0).
 
     Подойдёт любой пример с совпавшей сводкой и клиентом без совпадения, если указаны типы строк и значения полей.
 - id: N10-LJ-03
@@ -365,7 +365,7 @@
     Придумай вход, на котором это меняет отчёт. Укажи ожидаемые строки
     и их порядок.
   answer: |-
-    Клиенты ["beta", "alpha"], сводки [ClientSummary("alpha", 4), ClientSummary("beta", 8), ClientSummary("beta", 2)]. Ожидаются WithSummary("beta", 8), WithSummary("beta", 2), WithSummary("alpha", 4). Ошибочный метод потеряет WithSummary("beta", 2).
+    Клиенты ["beta", "alpha"], записи [ReceivedSummary("alpha", 4), ReceivedSummary("beta", 8), ReceivedSummary("beta", 2)]. Ожидаются WithSummary("beta", 8), WithSummary("beta", 2), WithSummary("alpha", 4). Ошибочный метод потеряет WithSummary("beta", 2).
 
     Подойдёт любой пример с несколькими сводками для клиента из каталога. Строки идут по каталогу, а сводки каждого клиента — в исходном порядке.
 - id: CS13-RSG-01

@@ -11,13 +11,13 @@ permalink: /
   <a class="course-card" href="{{ '/courses/csharp-dotnet-9-11/' | relative_url }}">
     <h2>C# 13–15 и .NET 9–11</h2>
     <p>Полезные нововведения языка и библиотек, сгруппированные в связанные учебные цепочки.</p>
-    <span class="course-meta">Доступно уроков: {{ site.lessons.size }} · В плане: 28</span>
+    <span class="course-meta">Доступно: {{ site.lessons.size }} · Запланировано 28 уроков</span>
     <strong>Перейти к урокам ↗</strong>
   </a>
   <a class="course-card" href="{{ '/courses/memory/' | relative_url }}">
     <h2>Память и аллокации в .NET</h2>
     <p>Аллокации, копирование, GC, readonly, Span, временные буферы, пулы и производительные API.</p>
-    <span class="course-meta">Доступно уроков: {{ site.memory_lessons.size }} · В основном плане: около 53</span>
+    <span class="course-meta">Доступно: {{ site.memory_lessons.size }} · Запланировано около 53 уроков</span>
     <strong>Перейти к урокам ↗</strong>
   </a>
 </div>

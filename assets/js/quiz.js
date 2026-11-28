@@ -172,6 +172,8 @@
       const status = box.querySelector("[data-question-due]");
       const label = box.querySelector("label");
       const input = box.querySelector("textarea");
+      const showAnswer = box.querySelector(".quiz-show-answer");
+      const reference = box.querySelector(".quiz-reference-answer");
       const hint = box.querySelector(".quiz-rating-hint");
       const controls = box.querySelector(".quiz-rating-actions");
       const buttons = [...controls.querySelectorAll("button")];
@@ -188,6 +190,9 @@
       input.id = "answer-" + question.id;
       label.htmlFor = input.id;
       hint.id = "rating-hint-" + question.id;
+      reference.id = "reference-answer-" + question.id;
+      showAnswer.setAttribute("aria-controls", reference.id);
+      let revealed = false;
 
       function showStatus(current) {
         if (!questionBank) return;
@@ -199,18 +204,29 @@
 
       function updateRatingAvailability() {
         const blank = !input.value.trim();
-        hint.hidden = !blank || input.disabled;
+        showAnswer.disabled = blank || input.disabled || revealed;
+        hint.hidden = input.disabled || (!blank && revealed);
+        hint.textContent = blank ? "Сначала введи ответ" : "Посмотри эталонный ответ перед самооценкой";
         controls.title = hint.hidden ? "" : hint.textContent;
         if (hint.hidden) input.removeAttribute("aria-describedby");
         else input.setAttribute("aria-describedby", hint.id);
-        for (const button of buttons) button.disabled = blank || input.disabled;
+        for (const button of buttons) button.disabled = blank || input.disabled || !revealed;
       }
 
       input.addEventListener("input", updateRatingAvailability);
+      showAnswer.addEventListener("click", () => {
+        if (showAnswer.disabled) return;
+        revealed = true;
+        reference.querySelector("p").textContent = question.answer;
+        reference.hidden = false;
+        showAnswer.setAttribute("aria-expanded", "true");
+        updateRatingAvailability();
+        reference.focus();
+      });
       for (const button of buttons) {
         button.addEventListener("click", () => {
           const answer = input.value.trim();
-          if (!answer || input.disabled) return;
+          if (!answer || input.disabled || !revealed) return;
           const now = new Date();
           let updated;
           try {

@@ -18,6 +18,8 @@ const question = (page, id) => questions(page).and(page.locator("[data-question-
 const questionIds = page => questions(page).evaluateAll(rows => rows.map(row => row.dataset.questionId));
 const skip = page => page.getByRole("button", { name: "Пропустить", exact: true });
 const grade = (row, name = "Легко") => row.getByRole("button", { name, exact: true });
+const revealAnswer = row => row.getByRole("button", { name: "Показать ответ", exact: true });
+const referenceAnswer = row => row.locator(".quiz-reference-answer");
 const courseReview = page => page.locator("[data-course-review]");
 const reviewStatus = page => courseReview(page).locator("[data-course-review-status]");
 const reviewLink = page => courseReview(page).getByRole("link", { name: "Повторить сегодня" });
@@ -64,6 +66,18 @@ async function markPractice(page, course, ...lessons) {
 async function submitAnswer(page, id, answer, rating = "Легко") {
     const row = question(page, id);
     await row.getByRole("textbox").fill(answer);
+    if (await referenceAnswer(row).isHidden()) {
+        assert.ok(await grade(row, rating).isDisabled(), "Entering an answer alone does not enable self-assessment");
+        const course = await page.locator("#quiz-root").getAttribute("data-course");
+        const before = await readRecord(page, course, id);
+        const expected = await page.evaluate(questionId =>
+            JSON.parse(document.getElementById("question-bank").textContent).find(item => item.id === questionId).answer, id);
+        await revealAnswer(row).click();
+        await referenceAnswer(row).waitFor();
+        assert.equal(await referenceAnswer(row).locator("p").textContent(), expected);
+        assert.deepEqual(await readRecord(page, course, id), before, "Reveal must not change FSRS or history");
+        assert.equal(await revealAnswer(row).getAttribute("aria-expanded"), "true");
+    }
     await grade(row, rating).click();
 }
 
@@ -85,7 +99,9 @@ async function assertQuestionLessonLink(row, lesson, lessonUrl) {
 async function assertEmptyAnswer(page, row) {
     const input = row.getByRole("textbox");
     assert.equal(await input.inputValue(), "");
+    assert.ok(await referenceAnswer(row).isHidden(), "The reference answer is hidden on a fresh card");
     await input.fill(" \n ");
+    assert.ok(await revealAnswer(row).isDisabled(), "Whitespace cannot enable answer reveal");
     const buttons = row.getByRole("button", { name: /^(Неверно|Частично|Верно|Легко)$/ });
     assert.equal(await buttons.count(), 4);
     assert.ok(await buttons.evaluateAll(elements => elements.every(button => button.disabled)),
@@ -94,6 +110,10 @@ async function assertEmptyAnswer(page, row) {
     const explanation = page.locator("#quiz-self-assessment");
     await explanation.waitFor();
     await input.fill("Ответ для проверки интерфейса");
+    assert.ok(await revealAnswer(row).isEnabled(), "A typed answer enables reveal");
+    assert.ok(await referenceAnswer(row).isHidden(), "Typing does not reveal the answer");
+    assert.ok(await buttons.evaluateAll(elements => elements.every(button => button.disabled)),
+        "Rating stays unavailable until the reference answer is shown");
     await explanation.waitFor();
     await input.fill("");
 }

@@ -83,8 +83,11 @@ html.lesson-editor-expanded{overflow:hidden}
 #quiz-filter-control[hidden],.question button[hidden],[data-lesson-quiz-link][hidden]{display:none}
 .quiz-rating-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .quiz-rating-actions .button{margin:0;padding:8px 13px}
-.quiz-rating-actions .button:disabled{opacity:.50;cursor:not-allowed;transform:none}
+.quiz-rating-actions .button:disabled,.quiz-show-answer:disabled{opacity:.50;cursor:not-allowed;transform:none}
 .quiz-rating-hint{margin:2px 0}
+.quiz-show-answer{margin:8px 0;padding:8px 13px}
+.quiz-reference-answer{margin:8px 0 12px;padding:14px}
+.quiz-reference-answer p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .question-feedback:empty,#quiz-feedback:empty,#quiz-backup-feedback:empty{margin:0}
 [data-course-review-action]{margin-inline-start:8px}
 [data-course-review-action] .button{margin-block:0}

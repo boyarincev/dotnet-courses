@@ -124,6 +124,7 @@ async function verifyCourse(page, course) {
         questionIds.add(question.id);
         assert.ok(numbers.includes(question.lesson_number), `Unpublished lesson for question ${question.id}`);
         assert.ok(question.prompt?.trim(), `Missing prompt for question ${question.id}`);
+        assert.ok(typeof question.answer === "string" && question.answer.trim(), `Missing reference answer for ${question.id}`);
     }
     assert.deepEqual([...new Set(bank.map(question => question.lesson_number))].sort(), [...numbers].sort());
 

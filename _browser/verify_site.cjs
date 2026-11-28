@@ -66,7 +66,10 @@ async function verifyLesson(page, lesson, quiz) {
     assert.ok(compilerSource, `Missing compiler URL on ${url}`);
     const compilerUrl = new URL(compilerSource, url);
     assert.equal(compilerUrl.origin, site.origin, `Compiler must share its origin with ${url}`);
-    assert.equal(compilerUrl.pathname, new URL(`browser-compiler-net${lesson.browserRuntime}/`, site).pathname);
+    assert.match(compilerUrl.pathname.slice(site.pathname.length),
+        new RegExp(`^browser-compiler-net${lesson.browserRuntime}-[0-9a-f]{16}/$`),
+        `Wrong compiler version path on ${url}`);
+    if (revision) assert.equal(compilerUrl.searchParams.get("v"), revision, url.href);
     verifyLocalFile(compilerUrl, url);
 
     const task = lesson.taskId;

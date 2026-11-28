@@ -15,9 +15,9 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) return;
   if (request.mode === "navigate") {
-    // The WASM compiler itself is immutable per deployment and versioned in
-    // the iframe src. Leave its own navigation and its heavy runtime cached.
-    if (/\/browser-compiler-net\d+\//.test(url.pathname)) return;
+    // Each WASM version has its own directory, including its loader dependencies.
+    const relativePath = url.pathname.slice(root.pathname.length);
+    if (/^browser-compiler-net\d+(?:-[0-9a-f]{16})?\/$/.test(relativePath)) return;
     const fresh = new URL(url);
     fresh.searchParams.set("__fresh", String(Date.now()));
     event.respondWith(fetch(fresh.href, {

@@ -32,6 +32,9 @@ layout: default
 {% endif %}
 <div class="content prose">{{ content }}</div>
 {% if page.browser_runtime %}
+{% assign compiler_profile = 'net' | append: page.browser_runtime %}
+{% assign local_compiler = 'browser-compiler-' | append: compiler_profile %}
+{% assign compiler_directory = site.data.build.browser_compilers[compiler_profile] | default: local_compiler %}
 <section class="lesson-browser" id="browser-runner">
   <h2>Практика: настоящий C# в браузере</h2>
   <p><strong>C# {% if page.browser_runtime == '9' %}13{% elsif page.browser_runtime == '10' %}14{% elsif page.browser_runtime == '11' %}15{% else %}неизвестная версия{% endif %} / .NET {{ page.browser_runtime }}</strong> · Roslyn + WebAssembly. Базовая подсветка и подсказки CodeMirror.</p>
@@ -41,7 +44,7 @@ layout: default
       <span class="lesson-practice-instructions" data-lesson-practice-instructions>Реши задание и запусти код. Для зачёта должны пройти все исходные проверки Assert.</span>
       <a class="button primary" data-lesson-quiz-link href="{{ quiz_url | relative_url }}?through={{ page.lesson_number }}" hidden>Пройти квиз урока</a>
     </div>
-    <iframe id="course-compiler" class="lesson-compiler" data-lesson="{{ page.lesson_number }}" data-course="{{ course_id }}" data-start-snippet="{{ page.browser_start_snippet | escape }}"{% if page.browser_snippets %} data-snippet-adapter="{{ page.browser_snippets | escape }}"{% endif %} title="C#-редактор и компилятор Roslyn для .NET {{ page.browser_runtime }}" src="{{ '/browser-compiler-net' | append: page.browser_runtime | append: '/' | relative_url }}?course={{ course_id }}&amp;lesson={{ page.lesson_number }}&amp;v={{ site.data.build.revision | default: 'dev' }}" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <iframe id="course-compiler" class="lesson-compiler" data-lesson="{{ page.lesson_number }}" data-course="{{ course_id }}" data-start-snippet="{{ page.browser_start_snippet | escape }}"{% if page.browser_snippets %} data-snippet-adapter="{{ page.browser_snippets | escape }}"{% endif %} title="C#-редактор и компилятор Roslyn для .NET {{ page.browser_runtime }}" src="{{ compiler_directory | prepend: '/' | append: '/' | relative_url }}?course={{ course_id }}&amp;lesson={{ page.lesson_number }}&amp;v={{ site.data.build.revision | default: 'dev' }}" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
   </div>
   <div class="practice-actions editor-export-actions" role="group" aria-label="Экспорт кода C#">
     <button type="button" class="button" id="page-editor-copy">Копировать весь код</button>

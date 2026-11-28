@@ -42,7 +42,10 @@ const navigation = dispatch("courses/memory/quiz/?through=1", { mode: "navigate"
 assert.equal(navigation.cache, "no-store");
 assert.equal(navigation.url.searchParams.get("through"), "1");
 assert.ok(navigation.url.searchParams.get("__fresh"));
-assert.equal(dispatch("browser-compiler-net10/?v=page-release", { mode: "navigate" }), undefined);
+const compilerPath = "browser-compiler-net10-0123456789abcdef/";
+assert.equal(dispatch(compilerPath + "?v=page-release", { mode: "navigate" }), undefined);
+assert.equal(dispatch(compilerPath + "_framework/dotnet.js"), undefined);
+assert.equal(dispatch("browser-compiler-net10/?v=dev", { mode: "navigate" }), undefined);
 assert.equal(dispatch("/assets/js/site.js"), undefined);
 assert.equal(dispatch("https://other.example.test/dotnet-courses/assets/js/site.js"), undefined);
 assert.equal(dispatch("assets/js/site.js", { method: "POST" }), undefined);

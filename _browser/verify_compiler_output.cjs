@@ -1,15 +1,14 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { readFileSync, readdirSync } = require("node:fs");
 const { inflateRawSync } = require("node:zlib");
 const { chromium } = require("playwright");
 const { browserRuntimes, discoverLessons } = require("./lesson-sources.cjs");
 const { prepareLesson } = require("./verify_lessons.cjs");
 
-const site = process.argv[2];
-if (!site) throw new Error("Usage: node verify_compiler_output.cjs <site-url> [revision]");
-const revision = process.argv[3];
+const [site, revision, siteDirectory = "_site"] = process.argv.slice(2);
+if (!site) throw new Error("Usage: node verify_compiler_output.cjs <site-url> [revision] [site-directory]");
 const timeout = 90_000;
 const readyRunSelector = '#editor-run-current:enabled:not([aria-disabled="true"])';
 
@@ -811,14 +810,23 @@ async function verifyEmbeddedWorkspace(browser) {
 async function verify() {
     const browser = await chromium.launch();
     try {
+        const directories = readdirSync(siteDirectory, { withFileTypes: true }).filter(entry => entry.isDirectory());
         for (const runtime of browserRuntimes) {
+            const pattern = new RegExp(`^browser-compiler-net${runtime}-[0-9a-f]{16}$`);
+            const matches = directories.filter(entry => pattern.test(entry.name));
+            assert.equal(matches.length, 1, `Expected one versioned compiler for .NET ${runtime}`);
             const page = await browser.newPage();
             page.setDefaultTimeout(timeout);
-            const url = new URL("browser-compiler-net" + runtime + "/", site);
+            const url = new URL(matches[0].name + "/", site);
             url.searchParams.set("course", runtime === "10" ? "memory" : "csharp-dotnet-9-11");
             url.searchParams.set("lesson", "1");
             if (revision) url.searchParams.set("v", revision);
-            await page.goto(url.href, { waitUntil: "domcontentloaded" });
+            const loaderUrl = new URL("_framework/blazor.webassembly.js", url);
+            const [loaderResponse] = await Promise.all([
+                page.waitForResponse(loaderUrl.href),
+                page.goto(url.href, { waitUntil: "domcontentloaded" })
+            ]);
+            assert.ok(loaderResponse.ok(), `Could not load ${loaderUrl}`);
             await page.locator(readyRunSelector).waitFor();
             const codeViewToggle = page.locator(".toggle-container").filter({ has: page.locator("#code-view-desc") });
             assert.equal(await codeViewToggle.count(), 1);

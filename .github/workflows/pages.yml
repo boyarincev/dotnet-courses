@@ -118,9 +118,19 @@ jobs:
       - name: Install CodeMirror editor assets (cache miss)
         if: steps.codemirror.outputs.cache-hit != 'true'
         run: npm install --prefix "$RUNNER_TEMP/cm" --no-save --no-package-lock --no-audit --no-fund codemirror@5.65.21
-      - name: Set revision for fresh page assets and navigation
+      - name: Set site revision and browser compiler versions
         run: |
-          printf 'revision: "%s"\n' "$GITHUB_SHA" > _data/build.yml
+          printf 'revision: "%s"\nbrowser_compilers:\n' "$GITHUB_SHA" > _data/build.yml
+          compilers="$RUNNER_TEMP/browser-compilers.txt"
+          : > "$compilers"
+          for runtime in 9 10 11; do
+            # Include relative file names and bytes, before stamping the shared editor's site revision.
+            version=$(cd "$RUNNER_TEMP/compiler-net$runtime/wwwroot" &&
+              find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c 1-16)
+            directory="browser-compiler-net$runtime-$version"
+            printf '  net%s: "%s"\n' "$runtime" "$directory" >> _data/build.yml
+            printf '%s %s\n' "$runtime" "$directory" >> "$compilers"
+          done
       - name: Build Jekyll course
         uses: actions/jekyll-build-pages@v1
         with:
@@ -129,16 +139,17 @@ jobs:
       - name: Include browser compilers and shared CodeMirror
         run: |
           sudo chown -R "$(id -u):$(id -g)" _site
-          for runtime in 9 10 11; do
-            mkdir -p "_site/browser-compiler-net$runtime"
-            cp -a "$RUNNER_TEMP/compiler-net$runtime/wwwroot/." "_site/browser-compiler-net$runtime/"
-            cp "$RUNNER_TEMP/compiler-net$runtime/LICENSE.txt" "_site/browser-compiler-net$runtime/LICENSE.txt"
-            # Stamp only the staged shell so first loads are fresh without invalidating the WASM cache.
-            shell="_site/browser-compiler-net$runtime/index.html"
+          while read -r runtime directory; do
+            target="_site/$directory"
+            mkdir -p "$target"
+            cp -a "$RUNNER_TEMP/compiler-net$runtime/wwwroot/." "$target/"
+            cp "$RUNNER_TEMP/compiler-net$runtime/LICENSE.txt" "$target/LICENSE.txt"
+            # Refresh the shared editor without changing the WASM version.
+            shell="$target/index.html"
             sed -i 's|src="\.\./assets/js/compiler-editor\.js"|src="../assets/js/compiler-editor.js?v='"$GITHUB_SHA"'"|' "$shell"
             grep -Fq "src=\"../assets/js/compiler-editor.js?v=$GITHUB_SHA\"" "$shell"
-            test -s "_site/browser-compiler-net$runtime/_framework/blazor.webassembly.js"
-          done
+            test -s "$target/_framework/blazor.webassembly.js"
+          done < "$RUNNER_TEMP/browser-compilers.txt"
           mkdir -p _site/assets/vendor/codemirror/lib
           mkdir -p _site/assets/vendor/codemirror/mode/clike
           mkdir -p _site/assets/vendor/codemirror/addon/hint

@@ -25,7 +25,7 @@
   let runSucceeded = false;
   let diagnosticSnapshot = null;
   let diagnosticLine = null;
-  const diagnosticSelector = "#output .compiler-diagnostic";
+  const diagnosticSelector = ":is(#output, #compiler-warnings) .compiler-diagnostic";
   // The iframe URL carries a stable course + lesson identity. Keep authored
   // drafts separate across lessons and courses, without server-side storage.
   const pageParams = new URLSearchParams(location.search);
@@ -151,7 +151,7 @@
       reportState("running", "Выполняется текущий код.");
     }
     if (!busy && wasBusy && !runSucceeded) {
-      reportState("error", diagnosticSnapshot
+      reportState("error", diagnosticSnapshot?.compilationFailed
         ? "Ошибка компиляции. Подробности в консоли."
         : "Ошибка выполнения. Подробности в консоли.");
     }
@@ -182,7 +182,7 @@
     translateText('label[for="code-editor"]', "Код C#");
     translateText("#editor-instructions", "Редактируй полный файл Program.cs. Ctrl+Enter запускает код. Esc переводит фокус на кнопку запуска.");
     translateText("#output-heading", "Консоль");
-    translateText("#output-instructions", "Здесь появляются вывод программы и ошибки. Переключатель показывает подробности компиляции.");
+    translateText("#output-instructions", "Здесь появляются вывод программы, ошибки и предупреждения компилятора. Переключатель показывает подробности компиляции.");
     translateText("#clear-instructions", "Очищает вывод программы и сообщения компилятора.");
     translateText('button[aria-describedby="clear-instructions"]', "Очистить");
     translateText('label[aria-describedby="system-output-desc"] .toggle-label', "Подробности");
@@ -215,7 +215,7 @@
     if (details) {
       translateText("#system-output-desc", details.checked
         ? "В консоли показаны сообщения компилятора и вывод программы."
-        : "В консоли показаны вывод программы и ошибки.");
+        : "В консоли показаны вывод программы, ошибки и предупреждения компилятора.");
     }
     const input = document.querySelector("#output .interactive-output input[type=text]");
     if (input && !input.hasAttribute("aria-label")) {
@@ -471,7 +471,7 @@
       subtree: true,
       characterData: embeddedLesson,
       attributes: true,
-      attributeFilter: ["disabled"]
+      attributeFilter: ["disabled", "data-diagnostic-run"]
     });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start,{once:true});
@@ -509,8 +509,8 @@
       ensure();
       return !!original && !hasDraft && currentCode() === initialCode;
     },
-    reportCompilationErrors(source, run) {
-      diagnosticSnapshot = { source, run: String(run) };
+    reportCompilationDiagnostics(source, run, compilationFailed) {
+      diagnosticSnapshot = { source, run: String(run), compilationFailed };
       updateDiagnosticButtons();
     },
     reportSuccessfulRun(source, output) {

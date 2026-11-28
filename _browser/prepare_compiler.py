@@ -70,10 +70,99 @@ source, count = re.subn(
 if count != 1:
     raise RuntimeError("Upstream syntax tree preparation changed")
 source = replace_once(source, "new[] { syntaxTree },", "new[] { syntaxTree, consoleTree },")
+# Keep the warnings above the program log, which gets replaced during
+# execution and each Console.ReadLine replay.
+source = replace_once(
+    source,
+    '        <div class="output-container">',
+    '''        <div id="compiler-warnings" role="log" aria-label="Предупреждения компилятора">
+            @foreach (var warning in compilerWarnings)
+            {
+                <div>
+                    <span>Предупреждение. </span>
+                    @if (showFullCode && warning.Location.SourceTree?.FilePath == "Program.cs")
+                    {
+                        <button type="button" class="compiler-diagnostic" data-diagnostic-run="@diagnosticRun"
+                                data-source-start="@warning.Location.SourceSpan.Start"
+                                data-source-end="@warning.Location.SourceSpan.End" disabled>@FormatDiagnostic(warning)</button>
+                    }
+                    else
+                    {
+                        <span>@FormatDiagnostic(warning)</span>
+                    }
+                </div>
+            }
+        </div>
+        <div class="output-container">''',
+)
+source = replace_once(
+    source,
+    "    .output-container {",
+    '''    #compiler-warnings:empty {
+        display: none;
+    }
+
+    #compiler-warnings {
+        max-height: 6rem;
+        overflow: auto;
+        padding: 0.375rem 0.75rem;
+        background: var(--editor-console, #0d1117);
+        color: var(--editor-warning, #ffc107);
+        font: 0.875rem/1.5 var(--editor-font, Consolas, monospace);
+        overflow-wrap: anywhere;
+    }
+
+    #compiler-warnings .compiler-diagnostic {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+    }
+
+    .output-container {''',
+)
 source = replace_once(
     source,
     "    private bool showSystemOutput = false;",
-    "    private bool showSystemOutput = false;\n    private int diagnosticRun;",
+    '''    private bool showSystemOutput = false;
+    private int diagnosticRun;
+    private Diagnostic[] compilerWarnings = Array.Empty<Diagnostic>();
+
+    private static string FormatDiagnostic(Diagnostic diagnostic)
+    {
+        var message = $"{diagnostic.Id}: {diagnostic.GetMessage()}";
+        if (diagnostic.Location.SourceTree?.FilePath == "Program.cs")
+        {
+            var position = diagnostic.Location.GetLineSpan().StartLinePosition;
+            return $"Строка {position.Line + 1}, столбец {position.Character + 1}. {message}";
+        }
+        return message;
+    }''',
+)
+source = replace_once(
+    source,
+    "            var emitResult = compilation.Emit(ms);",
+    '''            var emitResult = compilation.Emit(ms);
+            compilerWarnings = emitResult.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Warning).ToArray();''',
+)
+source = replace_once(
+    source,
+    "            var result = await CompileCSharpCode(compiledSource);",
+    '''            var result = await CompileCSharpCode(compiledSource);
+            var run = ++diagnosticRun;
+            if (showFullCode)
+            {
+                try
+                {
+                    await JSRuntime.InvokeVoidAsync("DotnetBrowserEditor.reportCompilationDiagnostics", compiledSource, run, !result.Success);
+                }
+                catch (JSException)
+                {
+                    // Diagnostic messages remain visible without the editor bridge.
+                }
+            }''',
 )
 source = replace_once(
     source,
@@ -82,40 +171,31 @@ source = replace_once(
                     var lineNumber = error.Location.GetLineSpan().StartLinePosition.Line + 1;
                     AddErrorOutput($"Line {lineNumber}: {error.GetMessage()}", "error");
                 }''',
-    '''                var run = ++diagnosticRun;
-                foreach (var error in result.Errors)
+    '''                foreach (var error in result.Errors)
                 {
-                    var message = $"{error.Id}: {error.GetMessage()}";
-                    if (error.Location.SourceTree?.FilePath == "Program.cs")
+                    if (showFullCode && error.Location.SourceTree?.FilePath == "Program.cs")
                     {
-                        var position = error.Location.GetLineSpan().StartLinePosition;
-                        message = $"Строка {position.Line + 1}, столбец {position.Character + 1}. {message}";
-                        if (showFullCode)
-                        {
-                            AddErrorOutput(message, "error", run, error.Location.SourceSpan);
-                            continue;
-                        }
+                        AddErrorOutput(FormatDiagnostic(error), "error", run, error.Location.SourceSpan);
                     }
-                    AddErrorOutput(message, "error");
-                }
-
-                if (showFullCode)
-                {
-                    try
+                    else
                     {
-                        await JSRuntime.InvokeVoidAsync("DotnetBrowserEditor.reportCompilationErrors", compiledSource, run);
-                    }
-                    catch (JSException)
-                    {
-                        // The error text remains available without the editor bridge.
+                        AddErrorOutput(FormatDiagnostic(error), "error");
                     }
                 }''',
 )
-
 source = replace_once(
     source,
     "    private async Task CompileAndRun()\n    {\n        isCompiling = true;",
-    "    private async Task CompileAndRun()\n    {\n        if (isCompiling) return;\n        isCompiling = true;",
+    '''    private async Task CompileAndRun()
+    {
+        if (isCompiling) return;
+        isCompiling = true;
+        compilerWarnings = Array.Empty<Diagnostic>();''',
+)
+source = replace_once(
+    source,
+    "    private async void ClearOutput()\n    {",
+    "    private async void ClearOutput()\n    {\n        compilerWarnings = Array.Empty<Diagnostic>();",
 )
 source = replace_once(
     source,

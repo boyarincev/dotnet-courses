@@ -34,6 +34,7 @@ const assertProgram = [
 
 const inputProgram = [
     "using System;",
+    "#warning Warning from the program with interactive input",
     "public static class Program",
     "{",
     "    public static void Main()",
@@ -88,16 +89,17 @@ const diagnosticProgram = [
     "}"
 ].join("\n");
 
-async function verifyDiagnosticClick(editor, diagnostic) {
-    const line = diagnosticProgram.split("\n").findIndex(text => text.includes("MissingMethod"));
-    const column = diagnosticProgram.split("\n")[line].indexOf("MissingMethod");
-    assert.match(await diagnostic.textContent(), new RegExp(`Строка ${line + 1}, столбец ${column + 1}\\. CS0103`));
+async function verifyDiagnosticClick(editor, diagnostic, source = diagnosticProgram, token = "MissingMethod", code = "CS0103") {
+    const lines = source.split("\n");
+    const line = lines.findIndex(text => text.includes(token));
+    const column = lines[line].indexOf(token);
+    assert.match(await diagnostic.textContent(), new RegExp(`Строка ${line + 1}, столбец ${column + 1}\\. ${code}`));
     await diagnostic.click();
     const pointed = await editor.evaluate(wrapper => {
         const cm = wrapper.CodeMirror;
         return { start: cm.getCursor("from"), text: cm.getSelection(), focused: cm.hasFocus() };
     });
-    assert.deepEqual(pointed, { start: { line, ch: column, sticky: null }, text: "MissingMethod", focused: true });
+    assert.deepEqual(pointed, { start: { line, ch: column, sticky: null }, text: token, focused: true });
     assert.equal(await editor.locator(".compiler-diagnostic-line").count(), 1);
 }
 
@@ -127,6 +129,27 @@ async function verifyLessonExample(browser, lesson) {
         await output.locator("pre").first().waitFor({ state: "attached" });
         assert.equal(await output.textContent(), example.output, `Output of ${route} (${startSnippet})`);
         console.log(`${route}: ran the starting example and checked its output against the lesson`);
+
+        if (taskId === "TASK-004") {
+            const withSkipped = example.code.trimEnd() + "\npublic sealed record class Skipped(string Service) : Check(Service);\n";
+            assert.ok(await iframe.evaluate((element, source) => element.contentWindow.DotnetBrowserEditor.setCode(source), withSkipped));
+            await frame.locator("#editor-run-current").click();
+            const warning = frame.locator("#compiler-warnings .compiler-diagnostic").filter({ hasText: "CS8509" });
+            await warning.waitFor();
+            await frame.locator('#editor-run-feedback[data-state="complete"]').waitFor({ state: "attached" });
+            assert.match(await warning.textContent(), /Skipped/);
+            assert.equal(await output.textContent(), example.output, "An unused closed subtype must leave the program output intact");
+            await frame.locator(readyRunSelector).waitFor();
+            const handled = withSkipped
+                .replace('new Healthy("api")', 'new Healthy("api"), new Skipped("worker")')
+                .replace('null => "нет проверки"', 'Skipped => "проверка пропущена", null => "нет проверки"');
+            assert.ok(await iframe.evaluate((element, source) => element.contentWindow.DotnetBrowserEditor.setCode(source), handled));
+            await frame.locator("#editor-run-current").click();
+            await output.filter({ hasText: "worker: проверка пропущена" }).waitFor();
+            await frame.locator(readyRunSelector).waitFor();
+            assert.equal(await warning.count(), 0, "Handling Skipped must remove the previous warning");
+            page.once("dialog", dialog => dialog.accept());
+        }
 
         if (browserRuntime === "11") {
             await page.getByRole("button", { name: "Открыть заготовку", exact: true }).click();
@@ -317,7 +340,7 @@ async function verifyLessonCompletion(browser, coursePath, lessonPath, taskId, v
         await assertBadge(headerBadge, false);
         assert.ok(await instructions.isVisible());
         assert.equal(await lessonQuiz.isVisible(), false);
-        const solution = "static Number Solve() => 42;\n    static void AfterChecks() {}";
+        const solution = "private static int neverUsed = 0;\n    static Number Solve() => 42;\n    static void AfterChecks() {}";
         const program = template.replace("// INSERT_SOLUTION_HERE", solution);
         const wrongProgram = "using LearnerAlias = System.String;\n" + program.replace("=> 42", "=> 41");
         const unrelatedProgram = 'Console.WriteLine("Modified example");';
@@ -448,6 +471,8 @@ async function verifyLessonCompletion(browser, coursePath, lessonPath, taskId, v
             await runCurrent.click();
         }
         await page.waitForFunction(() => document.getElementById("lesson-completion-status").textContent === "Урок пройден.");
+        await compiler.locator("#compiler-warnings .compiler-diagnostic").filter({ hasText: "CS0414" }).waitFor();
+        assert.deepEqual(await compiler.locator("#output pre").allTextContents(), ["Все проверки пройдены\n"]);
         await assertBadge(headerBadge, true);
         await lessonQuiz.waitFor();
         assert.ok(await lessonQuiz.evaluate(link => link.parentElement.contains(document.getElementById("lesson-completion-status"))),
@@ -747,6 +772,8 @@ async function verifyEmbeddedWorkspace(browser) {
         await runWithShortcut(inputProgram);
         const input = output.locator("input[type=text]");
         await input.waitFor({ state: "visible" });
+        const inputWarning = frame.locator("#compiler-warnings .compiler-diagnostic").filter({ hasText: "CS1030" });
+        await inputWarning.waitFor();
         await run.focus();
         for (let i = 0; i < 8 && !await input.evaluate(element => element === document.activeElement); i++) {
             await page.keyboard.press("Tab");
@@ -756,7 +783,10 @@ async function verifyEmbeddedWorkspace(browser) {
         await page.keyboard.press("Enter");
         await output.filter({ hasText: "Получено 42" }).waitFor();
         await output.filter({ hasText: "Execution error: ArgumentException: INPUT_REQUIRED" }).waitFor();
-        await frame.locator('#editor-run-feedback[data-state="error"]').waitFor();
+        const runtimeError = frame.locator('#editor-run-feedback[data-state="error"]');
+        await runtimeError.waitFor();
+        assert.match(await runtimeError.textContent(), /Ошибка выполнения/);
+        assert.equal(await inputWarning.count(), 1, "Replaying input must keep one compiler warning");
         const fullscreenOutput = await output.textContent();
         await codeField.focus();
         await page.keyboard.press("Escape");
@@ -813,13 +843,20 @@ async function verify() {
             assert.equal(await page.locator(".compiler-diagnostic-line").count(), 0);
 
             const runtimeMarker = `runtime: ${runtime}/wasm`;
-            await start(page, 'using System; using Text = System.String; namespace Lesson; public class Program { public static void Main() { ' +
+            const warningProgram = 'using System; using Text = System.String; namespace Lesson; public class Program { public static void Main() { ' +
+                '/* 🧪 */ int unused = 0; ' +
                 'Console.WriteLine("runtime: " + System.Environment.Version.Major + "/" + ' +
                 '(System.OperatingSystem.IsBrowser() ? "wasm" : "native")); ' +
-                'Console.WriteLine((Text)"<button class=compiler-diagnostic>Строка 1: printed text</button>"); } }');
+                'Console.WriteLine((Text)"<button class=compiler-diagnostic>Строка 1: printed text</button>"); } }';
+            await start(page, warningProgram);
             const runtimeOutput = await waitForOutput(page, runtimeMarker);
             assert.equal(await runtimeOutput.textContent(), runtimeMarker + "\n<button class=compiler-diagnostic>Строка 1: printed text</button>\n");
             assert.equal(await runtimeOutput.locator(".compiler-diagnostic").count(), 0);
+            const warning = page.locator("#compiler-warnings .compiler-diagnostic").filter({ hasText: "CS0219" });
+            await warning.waitFor();
+            await verifyDiagnosticClick(page.locator(".CodeMirror"), warning, warningProgram, "unused", "CS0219");
+            await page.locator('button[aria-describedby="clear-instructions"]').click();
+            await warning.waitFor({ state: "detached" });
 
             await page.reload({ waitUntil: "domcontentloaded" });
             await page.locator(readyRunSelector).waitFor();

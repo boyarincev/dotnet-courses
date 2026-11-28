@@ -53,7 +53,9 @@ public bool TryGetValue(TAlternateKey key, out TValue value);
 
 `allows ref struct` допускает и другие `ref struct`, например `ReadOnlySpan<byte>`, при соблюдении остальных ограничений. Это правило компилятора. При получении `GetAlternateLookup<TAlternateKey>()` словарь отдельно проверяет, поддерживает ли его компаратор выбранный тип входного ключа. В примере `StringComparer.OrdinalIgnoreCase` поддерживает символьный срез. Вызов `TryReadRoute` с `ReadOnlySpan<byte>` скомпилируется, а `GetAlternateLookup` внутри него выбросит `InvalidOperationException`, поскольку компаратор этой пары не поддерживает.
 
-`notnull` выражает ожидание, что тип ключа не допускает `null`. При включённом nullable-анализе нарушение приводит к предупреждению. [Ограничение notnull](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters#notnull-constraint) `allows ref struct` ставится последним. В обобщённом методе действуют правила безопасности ссылок, например аргумент потенциального типа `ref struct` нельзя упаковать в `object`. [Ограничения параметров типа](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters#allows-ref-struct)
+`notnull` указывает, что ожидается тип ключа, который не допускает `null`. При включённом nullable-анализе компилятор предупреждает о нарушении этого ограничения ([документация `notnull`](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters#notnull-constraint)).
+
+По синтаксису C# `allows ref struct` пишется после остальных ограничений. В сигнатуре `TryReadRoute` оно идёт после `notnull`. Правила безопасности ссылок действуют и внутри обобщённого метода. Например, значение потенциального типа `ref struct` нельзя упаковать в `object` ([документация `allows ref struct`](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters#allows-ref-struct)).
 
 ## Запусти пример
 

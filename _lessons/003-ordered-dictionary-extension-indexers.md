@@ -242,6 +242,12 @@ return entries.GetAt(index: position.Value);
 <p><code>GetAt</code> принимает позицию с начала. <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/ranges#182-the-index-type"><code>Index.GetOffset(int length)</code></a> переводит индекс в такую позицию. Допустимость полученного смещения проверяет <code>GetAt</code>. Подумай, какую длину передать <code>GetOffset</code>.</p>
 </details>
 
-На повторении раздели три случая: доступ по строковому ключу, доступ по позиции с начала и доступ относительно конца. Для каждого назови тип результата.
+<section aria-labelledby="lesson-self-check" markdown="1">
+
+## Проверь себя после задания {#lesson-self-check}
+
+- Какой тип результата у доступа по строковому ключу, у `GetAt` и у индексатора с `^1` из задания?
+
+</section>
 
 В [уроке №4]({{ '/courses/csharp-dotnet-9-11/lessons/004-closed-hierarchies-leftjoin/' | relative_url }}) сохраним порядок каталога сервисов, когда добавим к нему результаты проверок.

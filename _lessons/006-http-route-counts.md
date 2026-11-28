@@ -199,4 +199,12 @@ return requests.GroupBy(route => route)
 <p>Если совпадения нет, второй аргумент селектора получает <code>default(KeyValuePair&lt;string, int&gt;)</code>. Пара является структурой, и её <code>Value</code> в этом случае равен <code>0</code>. Для имени маршрута используй левый элемент, который присутствует в каждом результате. <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/default-values">Значения по умолчанию для типов C#</a></p>
 </details>
 
-После зачёта открой [квиз урока №6]({{ '/courses/csharp-dotnet-9-11/quiz/' | relative_url }}?through=6). На повторении объясни, почему соединение каталога с отдельными записями журнала может дать несколько строк для одного маршрута.
+<section aria-labelledby="lesson-self-check" markdown="1">
+
+## Проверь себя после задания {#lesson-self-check}
+
+- Почему `LeftJoin` в `CountRequests` может вернуть несколько строк для одного маршрута, если справа передать отдельные записи журнала до подсчёта через `CountBy`?
+
+</section>
+
+После зачёта открой [квиз урока №6]({{ '/courses/csharp-dotnet-9-11/quiz/' | relative_url }}?through=6).

@@ -55,6 +55,13 @@ async function verifyLesson(page, lesson, quiz) {
         assert.equal(normalize(await sourceBlock(`output-${example.id}`).textContent()), normalize(example.output), `${url}: #output-${example.id}`);
     }
 
+    const selfCheck = page.locator('.content > section[aria-labelledby="lesson-self-check"]');
+    assert.equal(await selfCheck.count(), 1, `${url}: expected a separate self-check section`);
+    assert.equal(await selfCheck.locator("h2#lesson-self-check").textContent(), "Проверь себя после задания");
+    const selfCheckAfterPractice = await selfCheck.evaluate(section =>
+        Boolean(document.getElementById("practice-program").compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING));
+    assert.ok(selfCheckAfterPractice, `${url}: the self-check must follow the practice`);
+
     const frame = page.locator("#course-compiler");
     if (!lesson.browserRuntime) {
         assert.equal(await frame.count(), 0, `${url}: local-only lesson must not load a browser compiler`);

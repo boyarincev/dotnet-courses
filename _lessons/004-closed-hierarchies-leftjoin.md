@@ -245,6 +245,13 @@ return clients.LeftJoin(
 <p>Селектор результата можно оформить локальной функцией <code>static ClientRow Project(string client, ClientSummary? summary)</code>. <code>LeftJoin</code> передаёт ей имя из каталога и совпавшую запись или <code>null</code>. Явный тип результата <code>ClientRow</code> позволяет вернуть любой из трёх вариантов строки. Передай <code>Project</code> в параметр <code>resultSelector</code> в <a href="#leftjoin-signature">показанной перегрузке <code>LeftJoin</code></a>.</p>
 </details>
 
-На повторении вернись к [программе](#snippet-full-program). В `Main` найди `resultSelector` и объясни, откуда берётся строка для сервиса без проверок. Затем посмотри на `switch` в `Describe`. О чём предупредит компилятор, если у `Check` появится ещё один прямой наследник без подходящей ветви?
+<section aria-labelledby="lesson-self-check" markdown="1">
+
+## Проверь себя после задания {#lesson-self-check}
+
+- Откуда берётся строка для сервиса без проверок? Найди `resultSelector` в `Main` [программы из примера](#snippet-full-program).
+- О чём предупредит компилятор, если у `Check` появится ещё один прямой наследник, а `switch` в `Describe` останется прежним?
+
+</section>
 
 В [уроке №6]({{ '/courses/csharp-dotnet-9-11/lessons/006-http-route-counts/' | relative_url }}) используем `LeftJoin` для сводки по всем HTTP-маршрутам, включая маршруты без запросов.

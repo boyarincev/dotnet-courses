@@ -194,4 +194,11 @@ return limits.GetAlternateLookup<TAlternateKey>().TryGetValue(route, out limit);
 
 <details><summary>Подсказка</summary><p>Выбирай, переходить ли к резервному ключу, по значению <code>bool</code> от первого поиска.</p></details>
 
-На повторении объясни, какой тип ключа хранится в словаре и какой тип ключа принимает поиск. Затем придумай вход, на котором проверка `limit != 0` вместо результата первого `TryGetValue` в `TryReadLimit` меняет поведение программы.
+<section aria-labelledby="lesson-self-check" markdown="1">
+
+## Проверь себя после задания {#lesson-self-check}
+
+- В [программе из примера](#snippet-full-program) какого типа ключи хранятся в словаре и какого типа аргумент `key` у `lookup.TryGetValue`, когда `TryReadRoute` вызывается со срезом `route`?
+- Основной маршрут найден с лимитом `0`, резервный — с лимитом `120`. Какие `bool` и `limit` вернёт `TryReadLimit`, если считать первый поиск успешным по условию `limit != 0`?
+
+</section>

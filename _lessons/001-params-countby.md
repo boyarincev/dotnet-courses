@@ -287,10 +287,14 @@ public static class Program
 return Array.Empty<(string, int)>();
 </script>
 
-## 5. Что запомнить
-- В C# 13 для параметра с модификатором `params` доступны и другие типы коллекций помимо массива, например `ReadOnlySpan<T>`.
-- `CountBy` в .NET 9 непосредственно считает частоты по ключу.
-- `StringComparer.OrdinalIgnoreCase` позволяет игнорировать регистр.
+<section aria-labelledby="lesson-self-check" markdown="1">
+
+## Проверь себя после задания {#lesson-self-check}
+
+- Какое объявление параметра в [примере `Sum`](#snippet-params-span) позволяет передать как отдельные числа, так и готовый срез?
+- Какие счётчики получишь для `GET`, `get` и `POST`, если вызвать `CountBy` с `StringComparer.OrdinalIgnoreCase`?
+
+</section>
 
 В [уроке № 2]({{ '/courses/csharp-dotnet-9-11/lessons/002-aggregateby-null-conditional-assignment/' | relative_url }}) вместо одного счётчика накопим количество запросов и суммарное время по каждому маршруту. В [первом уроке курса по памяти]({{ '/courses/memory/lessons/001-allocations-copies-retention/' | relative_url }}) разберём, как отличать выделение памяти от копирования значений и удержания объектов.
 

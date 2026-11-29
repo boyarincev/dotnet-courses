@@ -23,7 +23,6 @@ browser_start_snippet: benchmark-input
 - `[GlobalSetup]` готовит массив до замера. При каждом размере оба метода получают одинаковые строки в одинаковом порядке. `Mean` и `Allocated` относятся к работе обработчика с готовым массивом. [Подготовка входа в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html#sample-introsetupcleanupglobal)
 - `[Benchmark]` отмечает методы для замера. `Baseline = true` у `ViaList` выбирает исходный вариант для относительного сравнения. [Базовый вариант в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/baselines.html#sample-introbenchmarkbaseline)
 - `Mean` показывает среднее время операции, а `[MemoryDiagnoser]` добавляет `Allocated` — объём управляемой памяти, выделенной на одну операцию. В `Allocated` входят и выделения под объекты, которые успели стать недостижимыми во время вызова. [Поля отчёта](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-5-view-results), [расчёт `Allocated` в версии 0.15.8](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Diagnosers/MemoryDiagnoser.cs#L35-L45)
-- `StdDev` — стандартное отклонение времени. Чем оно больше, тем сильнее отдельные измерения разбросаны вокруг среднего. [Легенда отчёта BenchmarkDotNet](https://benchmarkdotnet.org/articles/samples/IntroStatisticalTesting.html#output)
 
 Запускаем в [конфигурации Release](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-4-run-benchmarks). Перед основными измерениями BenchmarkDotNet [делает прогрев](https://benchmarkdotnet.org/articles/guides/how-it-works.html), поэтому отчёт описывает повторные вызовы обработчика. По одному короткому прогону сравни затраты на память и время отдельно. Если средние времена (`Mean`) двух методов близки, повтори замер с тем же `RowCount` и настройками. Проверь, получается ли у одного и того же метода меньшее время в обоих прогонах.
 
@@ -345,7 +344,9 @@ dotnet run -c Release -- --filter "*" --job Short
 
 В отчёте найди `ViaList` и `Candidate` для каждого значения `RowCount`. Сначала сравни `Mean` и `Allocated` внутри каждого размера. Затем посмотри, как размер входа повлиял на разницу в `Allocated` между методами. Чтобы сравнить эту разницу в расчёте на одну входную строку, приведи значения к байтам, вычти `Allocated` для `Candidate` из `Allocated` для `ViaList` и раздели на `RowCount`.
 
-Сопоставь изменение разницы в `Allocated` с числом изменений `Capacity` из [браузерного примера](#snippet-benchmark-input). Если ты изменил также разбор строк, разница в `Allocated` показывает общий эффект изменений. Если столбец `Gen0` есть, он показывает число сборок поколения 0 в расчёте на 1000 операций. [Столбцы отчёта `MemoryDiagnoser`](https://benchmarkdotnet.org/articles/configs/diagnosers.html#usage)
+Сопоставь изменение разницы в `Allocated` с числом изменений `Capacity` из [браузерного примера](#snippet-benchmark-input). Если ты изменил также разбор строк, разница в `Allocated` показывает общий эффект изменений.
+
+Пояснения к дополнительным метрикам ищи в разделе `Legends` под таблицей в консольном выводе. [Пример легенды в отчёте](https://benchmarkdotnet.org/articles/samples/IntroStatisticalTesting.html#output)
 
 <section aria-labelledby="lesson-self-check" markdown="1">
 

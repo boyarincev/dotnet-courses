@@ -14,7 +14,7 @@ browser_start_snippet: allocations-copies-retention
 
 ## Зачем это нужно
 
-При разборе проблем с памятью важно понимать, какие операции выделяют место, какие копируют значения и какие данные остаются доступны после завершения операции.
+Из выгрузки заказов можно получить список для просмотра отдельных заказов или сводку для отчёта. На этих двух сценариях разберём, где код выделяет память, копирует значения и удерживает данные после вызова метода.
 
 - Учёт **аллокаций** помогает найти код, который под нагрузкой создаёт много временных объектов.
 - Понимание **копирования** помогает предсказать, изменится ли исходное значение структуры, если изменить значение, полученное из коллекции.
@@ -146,15 +146,20 @@ snapshot.Amount = 0m                                  |
 snapshot.Id ------------------------------------------+
 ~~~
 
-**Удержание.** На схеме `paid` указывает на список, список — на массив, а поле `Id` в элементе массива — на строку. Пока эта цепочка существует и `paid` остаётся доступной, она удерживает строку. В [задании `SummarizePaid`](#lesson-task) понадобятся только число заказов и сумма. Эти два значения можно накапливать без списка `result` из `ParsePaid`. `Split` по-прежнему создаст строки полей при разборе. Когда все достижимые ссылки на эти строки исчезнут, GC сможет освободить их память.
+**Удержание.** `ParsePaid` возвращает список, чтобы вызывающий код мог обращаться к отдельным заказам. В примере `Main` читает сумму первого заказа через `paid[0].Amount`. Пока список достижим, его массив и строки `Id` остаются достижимыми по цепочке ссылок на схеме.
+
+Если отчёту нужны только число оплаченных заказов и их общая сумма, достаточно вернуть два числа. Это сценарий [задания `SummarizePaid`](#lesson-task).
+
+- **Удержание.** Пара чисел не хранит ссылки на строки `Id`. Созданные при разборе строки GC сможет освободить, когда они станут недостижимыми.
+- **Аллокации.** Подсчёт без промежуточного списка убирает выделения под список и его внутренний массив. `Split` по-прежнему выделяет память при разборе входных строк.
 
 По одному примеру нельзя судить о выигрыше в производительности: на следующем занятии измерим варианты с BenchmarkDotNet.
 
 ## Напиши код сам · ALLOC-TASK-001 {#lesson-task}
 
-**Задача на 12 минут.** Реализуй `SummarizePaid`: на входе — строки формата `ID;status;amount`. Верни количество записей со статусом `paid` и сумму их полей `amount` **без создания списка заказов**.
+**Рефакторинг для сводного отчёта.** Возьми за основу [`ParsePaid` из примера](#snippet-allocations-copies-retention). В заготовке сигнатура уже изменена. Метод `SummarizePaid(IEnumerable<string> rows)` возвращает `(int PaidCount, decimal Total)`. Допиши его тело. Сохрани правила разбора строк `ID;status;amount` и отбора оплаченных заказов. Верни их количество и общую сумму без промежуточной коллекции заказов.
 
-Сравнивай статус с `paid` с учётом регистра, как при [сравнении строк оператором `==`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/equality-operators#string-equality). При разбиении сохраняй пустые поля на их местах. Поле `ID` в подсчёте не используется, поэтому строка `;paid;4` тоже входит в сводку. Пропускай строки, если в них не ровно три поля или [`decimal.TryParse` с числовым форматом и культурой](<https://learn.microsoft.com/en-us/dotnet/api/system.decimal.tryparse?view=net-10.0#system-decimal-tryparse(system-string-system-globalization-numberstyles-system-iformatprovider-system-decimal@)>) возвращает `false` при разборе суммы. Используй [`NumberStyles.Number`](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.numberstyles?view=net-10.0#system-globalization-numberstyles-number) и `CultureInfo.InvariantCulture`. В [программе примера](#snippet-allocations-copies-retention) найди метод `ParsePaid` и посмотри аргументы `style` и `provider` в вызове `decimal.TryParse`. Для разбиения строки можно использовать [`Split(char separator, StringSplitOptions options)`](<https://learn.microsoft.com/en-us/dotnet/api/system.string.split?view=net-10.0#system-string-split(system-char-system-stringsplitoptions)>). Не сохраняй промежуточные записи в коллекции.
+Сравнивай статус с `paid` с учётом регистра, как при [сравнении строк оператором `==`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/equality-operators#string-equality). При разбиении сохраняй пустые поля на их местах. Поле `ID` в подсчёте не используется, поэтому строка `;paid;4` тоже входит в сводку. Пропускай строки, если в них не ровно три поля или [`decimal.TryParse` с числовым форматом и культурой](<https://learn.microsoft.com/en-us/dotnet/api/system.decimal.tryparse?view=net-10.0#system-decimal-tryparse(system-string-system-globalization-numberstyles-system-iformatprovider-system-decimal@)>) возвращает `false` при разборе суммы. Используй [`NumberStyles.Number`](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.numberstyles?view=net-10.0#system-globalization-numberstyles-number) и `CultureInfo.InvariantCulture`. В [программе примера](#snippet-allocations-copies-retention) найди метод `ParsePaid` и посмотри аргументы `style` и `provider` в вызове `decimal.TryParse`. Для разбиения строки можно использовать [`Split(char separator, StringSplitOptions options)`](<https://learn.microsoft.com/en-us/dotnet/api/system.string.split?view=net-10.0#system-string-split(system-char-system-stringsplitoptions)>).
 
 **Входные данные**
 

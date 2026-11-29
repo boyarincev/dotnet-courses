@@ -17,8 +17,9 @@ browser_start_snippet: benchmark-input
 
 ## Что именно измеряем
 
-Одна операция обрабатывает **все семь входных строк** и возвращает одну пару `(PaidCount, Total)`. Вариант `ViaList` вызывает `ParsePaid`, затем берёт количество и сумму из списка. Вариант `Candidate` вызывает твой `SummarizePaid`. Оба разбирают строки, поэтому затраты на разбор входят в замер.
+Одна операция обрабатывает **весь массив из `RowCount` строк** и возвращает одну пару `(PaidCount, Total)`. Вариант `ViaList` вызывает `ParsePaid`, затем берёт количество и сумму из списка. Вариант `Candidate` вызывает твой `SummarizePaid`. Оба разбирают строки, поэтому затраты на разбор входят в замер.
 
+- [`[Params(7, 896)]`](https://benchmarkdotnet.org/articles/features/parameterization.html#sample-introparams) задаёт два значения `RowCount`. BenchmarkDotNet измерит каждый метод при обоих размерах входа.
 - `[GlobalSetup]` готовит массив до измеряемых вызовов. В нашем стенде оба варианта получают одинаковые строки в одинаковом порядке. Время подготовки и память под входной массив остаются за границей операции. [Подготовка входа в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html#sample-introsetupcleanupglobal)
 - `[Benchmark]` отмечает методы для замера. `Baseline = true` у `ViaList` выбирает исходный вариант для относительного сравнения. [Базовый вариант в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/baselines.html#sample-introbenchmarkbaseline)
 - `Mean` показывает среднее время операции, а `[MemoryDiagnoser]` добавляет `Allocated` — объём управляемой памяти, выделенной на одну операцию. В `Allocated` входят и выделения под объекты, которые успели стать недостижимыми во время вызова. [Поля отчёта](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-5-view-results), [расчёт `Allocated` в версии 0.15.8](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Diagnosers/MemoryDiagnoser.cs#L35-L45)
@@ -27,7 +28,7 @@ browser_start_snippet: benchmark-input
 
 ## Вход для обоих вариантов
 
-Возьмём семь строк из ALLOC-001. В них есть оплаченные, неоплаченные и ошибочные записи. Запусти пример в браузере и проверь размер массива и крайние записи. Такой же массив создаёт `Setup` в консольном стенде. Последняя строка содержит пустой `ID` и входит в сводку.
+Возьмём семь строк из ALLOC-001. В них есть оплаченные, неоплаченные и ошибочные записи. Запусти пример в браузере и проверь размер массива и крайние записи. `Setup` в консольном стенде берёт те же семь записей. Для второго размера он повторяет их 128 раз. Порядок записей и доля оплаченных заказов при этом сохраняются. Последняя строка содержит пустой `ID` и входит в сводку.
 
 ~~~csharp
 using System;
@@ -99,10 +100,13 @@ public class PaidOrderBenchmarks
 {
     private string[] rows = [];
 
+    [Params(7, 896)]
+    public int RowCount { get; set; } = 7;
+
     [GlobalSetup]
     public void Setup()
     {
-        rows =
+        string[] sample =
         [
             "ORD-1042;paid;1499.90",
             "ORD-1043;new;250.00",
@@ -112,6 +116,10 @@ public class PaidOrderBenchmarks
             "ORD-1046;PAID;30.00",
             ";paid;4"
         ];
+
+        rows = new string[RowCount];
+        for (int i = 0; i < rows.Length; i++)
+            rows[i] = sample[i % sample.Length];
     }
 
     [Benchmark(Baseline = true)]
@@ -163,13 +171,22 @@ public class PaidOrderBenchmarks
     public static void Check()
     {
         var benchmarks = new PaidOrderBenchmarks();
-        benchmarks.Setup();
-        var summary = benchmarks.CheckResult(expected: (3, 1583.90m));
-
-        benchmarks.rows = [];
         benchmarks.CheckResult(expected: (0, 0m));
 
-        Console.WriteLine(FormattableString.Invariant($"Paid orders: {summary.PaidCount}, total: {summary.Total:F2}"));
+        (int RowCount, int PaidCount, decimal Total)[] scenarios =
+        [
+            (7, 3, 1583.90m),
+            (896, 384, 202739.20m)
+        ];
+
+        foreach (var (rowCount, paidCount, total) in scenarios)
+        {
+            benchmarks.RowCount = rowCount;
+            benchmarks.Setup();
+            var summary = benchmarks.CheckResult(expected: (paidCount, total));
+            Console.WriteLine(FormattableString.Invariant(
+                $"Rows: {rowCount}, paid orders: {summary.PaidCount}, total: {summary.Total:F2}"));
+        }
     }
 
     private (int PaidCount, decimal Total) CheckResult((int PaidCount, decimal Total) expected)
@@ -295,7 +312,7 @@ public static class Program
 return (0, 0m);
 </script>
 
-После успешных `Assert` вставь это же тело в `SummarizePaid` консольного стенда. Если оно использует дополнительные директивы `using` или вспомогательные методы, перенеси и их. Над `Candidate` убери `//` перед `[Benchmark]`. Это добавит твой вариант в отчёт. Сначала проверь оба обработчика на общем входе, затем сделай [короткий прогон BenchmarkDotNet](https://benchmarkdotnet.org/articles/guides/console-args.html#more).
+После успешных `Assert` вставь это же тело в `SummarizePaid` консольного стенда. Если оно использует дополнительные директивы `using` или вспомогательные методы, перенеси и их. Над `Candidate` убери `//` перед `[Benchmark]`. Это добавит твой вариант в отчёт. Сначала проверь оба обработчика на входах обоих размеров, затем сделай [короткий прогон BenchmarkDotNet](https://benchmarkdotnet.org/articles/guides/console-args.html#more).
 
 ~~~bash
 dotnet run -c Release -- --check
@@ -305,25 +322,28 @@ dotnet run -c Release -- --filter '*' --job Short
 Ожидаемый вывод `--check`.
 
 ~~~text
-Paid orders: 3, total: 1583.90
+Rows: 7, paid orders: 3, total: 1583.90
+Rows: 896, paid orders: 384, total: 202739.20
 ~~~
 
-В отчёте найди строки `ViaList` и `Candidate`. Запиши свои `Mean` и `Allocated` для обоих методов. Объясни, какие аллокации связаны с промежуточным списком и какие даёт разбор строк. Если ты изменил и разбор, разница в `Allocated` показывает общий эффект этих правок. Если столбец `Gen0` есть, он показывает число сборок поколения 0 в расчёте на 1000 операций. [Столбцы отчёта `MemoryDiagnoser`](https://benchmarkdotnet.org/articles/configs/diagnosers.html#usage)
+В отчёте найди `ViaList` и `Candidate` для каждого значения `RowCount`. Сначала сравни `Mean` и `Allocated` внутри каждого размера. Затем посмотри, как размер входа повлиял на разницу в `Allocated` между методами. Чтобы сравнить эту разницу в расчёте на одну входную строку, приведи значения к байтам, вычти `Allocated` для `Candidate` из `Allocated` для `ViaList` и раздели на `RowCount`.
+
+При росте списка `ViaList` выделяет новые внутренние массивы и копирует в них элементы. Если ты изменил также разбор строк, разница в `Allocated` показывает общий эффект изменений. Если столбец `Gen0` есть, он показывает число сборок поколения 0 в расчёте на 1000 операций. [Как растёт `List<T>`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.add?view=net-10.0#remarks) · [Столбцы отчёта `MemoryDiagnoser`](https://benchmarkdotnet.org/articles/configs/diagnosers.html#usage)
 
 <section aria-labelledby="lesson-self-check" markdown="1">
 
 ## Проверь себя после задания {#lesson-self-check}
 
-- Входит ли подготовка семи строк в `Mean` для `ViaList`? Назови метод, который готовит вход.
-- Как объяснить разницу в `Allocated`, если оба варианта возвращают `(3, 1583.90m)`?
+- Что входит в одну операцию при `RowCount = 896`? Назови метод, который готовит вход.
+- Как изменилась разница в `Allocated` между методами при переходе от 7 к 896 строкам?
 
 </section>
 
 ## Что запомнить
 
-Сначала проверь, что варианты выполняют одинаковую работу на одинаковом входе. Затем зафиксируй границы операции и сравни время и выделенную память отдельно.
+Сначала проверь, что варианты выполняют одинаковую работу на одинаковом входе. Затем сравни время и выделенную память при каждом размере. Так видно, как результат зависит от объёма работы за один вызов.
 
-Браузерный зачёт подтверждает корректность обработчика. Практика закончена после сравнения двух строк отчёта и объяснения разницы. Затем открой [квиз второго урока]({{ '/courses/memory/quiz/' | relative_url }}?through=2).
+Браузерный зачёт подтверждает корректность обработчика. Практика закончена после сравнения обоих методов на каждом размере входа и объяснения разницы. Затем открой [квиз второго урока]({{ '/courses/memory/quiz/' | relative_url }}?through=2).
 
 **Связь с курсом C#/.NET.** В [уроке о `CountBy`]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}#snippet-countby) похожий вопрос возникает при подсчёте частот. Какие промежуточные данные нужны `GroupBy` и `CountBy`, если результат — только счётчики?
 

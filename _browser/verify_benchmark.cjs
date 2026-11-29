@@ -7,7 +7,8 @@ const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 
 const lesson = "_memory_lessons/002-benchmarkdotnet-memory-diagnoser.md";
-const fixtureOutput = "Paid orders: 3, total: 1583.90\n";
+const fixtureOutput = "Rows: 7, paid orders: 3, total: 1583.90\n"
+    + "Rows: 896, paid orders: 384, total: 202739.20\n";
 
 function readBenchmarkProgram() {
     const source = readFileSync(lesson, "utf8").replace(/\r\n/g, "\n");
@@ -59,17 +60,21 @@ function verifyBenchmarkReport(folder, run) {
         .map(line => line.split("|").slice(1, -1).map(cell => cell.trim().replace(/^\*\*(.*)\*\*$/, "$1")));
     const [header = [], , ...resultsRows] = rows;
     const methodColumn = header.indexOf("Method");
+    const rowCountColumn = header.indexOf("RowCount");
     const meanColumn = header.indexOf("Mean");
     const allocatedColumn = header.indexOf("Allocated");
-    assert.ok([methodColumn, meanColumn, allocatedColumn].every(index => index >= 0),
-        "Expected Method, Mean and Allocated columns" + diagnostic);
+    assert.ok([methodColumn, rowCountColumn, meanColumn, allocatedColumn].every(index => index >= 0),
+        "Expected Method, RowCount, Mean and Allocated columns" + diagnostic);
 
-    for (const method of ["ViaList", "Candidate"]) {
-        const row = resultsRows.find(cells => cells[methodColumn] === method);
-        assert.ok(row, "Missing result for " + method + diagnostic);
-        assert.match(row[meanColumn] ?? "", /^\d/, method + " has no Mean result" + diagnostic);
-        assert.match(row[allocatedColumn] ?? "", /^(?:\d|-$)/, method + " has no Allocated result" + diagnostic);
+    const remaining = new Set(["ViaList/7", "Candidate/7", "ViaList/896", "Candidate/896"]);
+    for (const row of resultsRows) {
+        if (row.every(cell => cell === "")) continue;
+        const benchmark = row[methodColumn] + "/" + row[rowCountColumn];
+        assert.ok(remaining.delete(benchmark), "Unexpected or duplicate result for " + benchmark + diagnostic);
+        assert.match(row[meanColumn] ?? "", /^\d/, benchmark + " has no Mean result" + diagnostic);
+        assert.match(row[allocatedColumn] ?? "", /^(?:\d|-$)/, benchmark + " has no Allocated result" + diagnostic);
     }
+    assert.equal(remaining.size, 0, "Missing results for " + [...remaining].join(", ") + diagnostic);
 }
 
 const program = enableCandidate(readBenchmarkProgram());
@@ -101,4 +106,4 @@ const check = dotnet([...run, "--check"], folder);
 assert.equal(check.stdout.replace(/\r\n/g, "\n"), fixtureOutput, "ALLOC-002: fixture output differs");
 console.log("ALLOC-002: verified --check output");
 verifyBenchmarkReport(folder, dotnet([...run, "--filter", "*", "--job", "Dry"], folder));
-console.log("ALLOC-002: verified Dry results for ViaList and Candidate with Mean and Allocated");
+console.log("ALLOC-002: verified Dry results for ViaList and Candidate at both row counts with Mean and Allocated");

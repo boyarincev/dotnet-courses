@@ -114,7 +114,7 @@
 - id: ALLOC-002-Q04
   lesson_number: 2
   topic: ALLOC-002
-  tag: 'Бенчмарки · одинаковая работа'
+  tag: 'Бенчмарки · сопоставимость замеров'
   type: исправление ошибки
   available_from: '2026-11-29'
   prompt: >-

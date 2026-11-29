@@ -17,10 +17,10 @@ browser_start_snippet: benchmark-input
 
 ## Что именно измеряем
 
-Одна операция обрабатывает **весь массив из `RowCount` строк** и возвращает одну пару `(PaidCount, Total)`. Вариант `ViaList` вызывает `ParsePaid`, затем берёт количество и сумму из списка. Вариант `Candidate` вызывает твой `SummarizePaid`. Оба разбирают строки, поэтому затраты на разбор входят в замер.
+В отчёте **одна операция — один вызов `ViaList` или `Candidate`** на всём массиве из `RowCount` строк. Замер охватывает этот вызов с его начала до возврата сводки `(PaidCount, Total)`. `ViaList` разбирает строки через `ParsePaid`, затем берёт количество и сумму из списка. `Candidate` выполняет твой `SummarizePaid`. Оба метода разбирают строки при каждом вызове.
 
 - [`[Params(7, 896)]`](https://benchmarkdotnet.org/articles/features/parameterization.html#sample-introparams) задаёт два значения `RowCount`. BenchmarkDotNet измерит каждый метод при обоих размерах входа.
-- `[GlobalSetup]` готовит массив до измеряемых вызовов. В нашем стенде оба варианта получают одинаковые строки в одинаковом порядке. Время подготовки и память под входной массив остаются за границей операции. [Подготовка входа в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html#sample-introsetupcleanupglobal)
+- `[GlobalSetup]` готовит массив до замера. При каждом размере оба метода получают одинаковые строки в одинаковом порядке. `Mean` и `Allocated` относятся к работе обработчика с готовым массивом. [Подготовка входа в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html#sample-introsetupcleanupglobal)
 - `[Benchmark]` отмечает методы для замера. `Baseline = true` у `ViaList` выбирает исходный вариант для относительного сравнения. [Базовый вариант в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/baselines.html#sample-introbenchmarkbaseline)
 - `Mean` показывает среднее время операции, а `[MemoryDiagnoser]` добавляет `Allocated` — объём управляемой памяти, выделенной на одну операцию. В `Allocated` входят и выделения под объекты, которые успели стать недостижимыми во время вызова. [Поля отчёта](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-5-view-results), [расчёт `Allocated` в версии 0.15.8](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Diagnosers/MemoryDiagnoser.cs#L35-L45)
 - `StdDev` — стандартное отклонение времени. Чем оно больше, тем сильнее отдельные измерения разбросаны вокруг среднего. [Легенда отчёта BenchmarkDotNet](https://benchmarkdotnet.org/articles/samples/IntroStatisticalTesting.html#output)
@@ -347,7 +347,7 @@ Rows: 896, paid orders: 384, total: 202739.20
 
 ## Что запомнить
 
-Сначала проверь, что варианты выполняют одинаковую работу на одинаковом входе. Затем сравни время и выделенную память при каждом размере. Так видно, как результат зависит от объёма работы за один вызов.
+Проверь оба метода на одних и тех же исходных строках. Каждый должен вернуть ожидаемое количество оплаченных заказов и их общую сумму. Затем сравни `Mean` и `Allocated` отдельно для каждого размера входа.
 
 Браузерный зачёт подтверждает корректность обработчика. Практика закончена после сравнения обоих методов на каждом размере входа и объяснения разницы. Затем открой [квиз второго урока]({{ '/courses/memory/quiz/' | relative_url }}?through=2).
 

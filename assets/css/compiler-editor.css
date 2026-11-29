@@ -323,11 +323,11 @@ html.course-editor-embedded #editor-run-current {
   color: #fff;
 }
 
-html.course-editor-embedded #editor-run-current:not([aria-disabled="true"]):hover {
+html.course-editor-embedded #editor-run-current:enabled:hover {
   background: #09695f;
 }
 
-html.course-editor-embedded #editor-run-current[aria-disabled="true"] {
+html.course-editor-embedded #editor-run-current:disabled {
   background: var(--editor-accent-surface);
   color: var(--editor-muted);
   cursor: wait;

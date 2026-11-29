@@ -21,6 +21,7 @@
   let initialCode = null;
   let hasDraft = false;
   let applyingInitialCode = false;
+  let runScheduled = false;
   let wasBusy = false;
   let runSucceeded = false;
   let diagnosticSnapshot = null;
@@ -144,8 +145,7 @@
   }
 
   function updateRunState() {
-    const busy = document.querySelector(".compile-btn")?.disabled === true;
-    if (embeddedLesson) document.getElementById("editor-run-current")?.setAttribute("aria-disabled", String(busy));
+    const busy = runScheduled || document.querySelector(".compile-btn")?.disabled === true;
     if (busy && !wasBusy) {
       runSucceeded = false;
       reportState("running", "Выполняется текущий код.");
@@ -156,6 +156,14 @@
         : "Ошибка выполнения. Подробности в консоли.");
     }
     wasBusy = busy;
+
+    const run = embeddedLesson && document.getElementById("editor-run-current");
+    if (!run || run.disabled === busy) return;
+    const feedback = document.getElementById("editor-run-feedback");
+    const focused = document.activeElement;
+    if (busy && focused === run) feedback?.focus({preventScroll: true});
+    run.disabled = busy;
+    if (!busy && focused === feedback) run.focus({preventScroll: true});
   }
 
   function replaceCode(source) {
@@ -273,6 +281,7 @@
       actions.append(button, dotnetLab);
       const feedback = document.createElement("p");
       feedback.id = "editor-run-feedback";
+      feedback.tabIndex = -1;
       feedback.setAttribute("role", "status");
       bar.append(actions, feedback, draftNotice);
       wrapper.insertAdjacentElement("afterend", bar);
@@ -461,6 +470,7 @@
       document.querySelector("#blazor-error-ui .dismiss")?.setAttribute("aria-label", "Закрыть сообщение об ошибке");
     }
     ensure();
+    updateRunState();
     if (embeddedLesson) localizeConsoleState();
     document.addEventListener("click", handleDiagnosticClick, true);
     const app = document.getElementById("app");
@@ -520,14 +530,34 @@
     run() {
       ensure();
       const button = document.querySelector(".compile-btn");
-      if (!button || button.disabled) return false;
-      if (instance) synchronize(instance);
-      button.click();
+      if (runScheduled || !button || button.disabled) return false;
+      const compile = () => {
+        if (instance) synchronize(instance);
+        button.click();
+      };
+      if (!embeddedLesson) {
+        compile();
+        return true;
+      }
+
+      runScheduled = true;
+      updateRunState();
+      // Paint the disabled button before Roslyn starts on the main thread.
+      window.requestAnimationFrame(() => {
+        setTimeout(() => {
+          try {
+            compile();
+          } finally {
+            runScheduled = false;
+            updateRunState();
+          }
+        }, 0);
+      });
       return true;
     },
     busy() {
       const button = document.querySelector(".compile-btn");
-      return !button || button.disabled;
+      return runScheduled || !button || button.disabled;
     }
   };
 })();

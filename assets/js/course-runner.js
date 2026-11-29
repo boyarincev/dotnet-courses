@@ -440,7 +440,7 @@
       if (!quizWasHidden || quizLink.hidden) return;
 
       if (document.activeElement !== frame ||
-          !frame.contentDocument?.activeElement?.matches(editorInputSelector + ", #editor-run-current")) return;
+          !frame.contentDocument?.activeElement?.matches(editorInputSelector + ", #editor-run-current, #editor-run-feedback")) return;
       const {top, bottom} = quizLink.getBoundingClientRect();
       if (top < 0 || bottom > window.innerHeight) {
         quizLink.closest(".lesson-practice-status")?.scrollIntoView({block: "nearest"});
@@ -603,10 +603,11 @@
       if (event.currentTarget.querySelector(".CodeMirror-hints")) return;
       const run = event.target.matches?.(editorInputSelector)
         ? event.currentTarget.getElementById("editor-run-current") : null;
-      if (!run && !expanded) return;
+      const target = run?.disabled ? event.currentTarget.getElementById("editor-run-feedback") : run;
+      if (!target && !expanded) return;
       event.preventDefault();
       event.stopPropagation();
-      if (run) run.focus();
+      if (target) target.focus();
       else changeFullscreen();
     }
 

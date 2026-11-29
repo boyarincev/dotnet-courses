@@ -10,7 +10,7 @@ const { prepareLesson } = require("./verify_lessons.cjs");
 const [site, revision, siteDirectory = "_site"] = process.argv.slice(2);
 if (!site) throw new Error("Usage: node verify_compiler_output.cjs <site-url> [revision] [site-directory]");
 const timeout = 90_000;
-const readyRunSelector = '#editor-run-current:enabled:not([aria-disabled="true"])';
+const readyRunSelector = "#editor-run-current:enabled";
 
 const assertProgram = [
     "using System;",
@@ -748,9 +748,13 @@ async function verifyEmbeddedWorkspace(browser) {
         assert.equal(await output.textContent(), initialOutput);
         const nativeProgram = keyboardProgram.replace("Keyboard workspace", "Native fullscreen");
         assert.ok(await iframe.evaluate((element, code) => element.contentWindow.DotnetBrowserEditor.setCode(code), nativeProgram));
-        await run.click();
+        assert.ok(await run.evaluate(button => {
+            button.click();
+            return button.disabled;
+        }), "Run must disable immediately when compilation is queued");
         await output.filter({ hasText: "Native fullscreen" }).waitFor();
         await frame.locator(readyRunSelector).waitFor();
+        assert.ok(await runHasFocus(), "Run must recover focus when the user stays at the run status");
         const nativeOutput = await output.textContent();
         await codeField.focus();
         await page.keyboard.press("Escape");
@@ -789,17 +793,24 @@ async function verifyEmbeddedWorkspace(browser) {
         await input.waitFor({ state: "visible" });
         const inputWarning = frame.locator("#compiler-warnings .compiler-diagnostic").filter({ hasText: "CS1030" });
         await inputWarning.waitFor();
-        await run.focus();
+        assert.ok(await run.evaluate(button => button.disabled), "Run must be natively disabled during execution");
+        assert.equal(await iframe.evaluate(element => element.contentWindow.DotnetBrowserEditor.run()), false,
+            "The shared launch path must reject another run while waiting for input");
+        await codeField.focus();
+        await page.keyboard.press("Escape");
+        assert.ok(await feedback.evaluate(element => element === document.activeElement),
+            "Escape from CodeMirror must focus the run status while Run is disabled");
         for (let i = 0; i < 8 && !await input.evaluate(element => element === document.activeElement); i++) {
             await page.keyboard.press("Tab");
         }
-        assert.ok(await input.evaluate(element => element === document.activeElement), "The ReadLine input must be reachable by Tab from Run");
+        assert.ok(await input.evaluate(element => element === document.activeElement), "The ReadLine input must be reachable by Tab while Run is disabled");
         await page.keyboard.insertText("42");
         await page.keyboard.press("Enter");
         await output.filter({ hasText: "Получено 42" }).waitFor();
         await output.filter({ hasText: "Execution error: ArgumentException: INPUT_REQUIRED" }).waitFor();
         const runtimeError = frame.locator('#editor-run-feedback[data-state="error"]');
         await runtimeError.waitFor();
+        await frame.locator(readyRunSelector).waitFor();
         assert.match(await runtimeError.textContent(), /Ошибка выполнения/);
         assert.equal(await inputWarning.count(), 1, "Replaying input must keep one compiler warning");
         const fullscreenOutput = await output.textContent();

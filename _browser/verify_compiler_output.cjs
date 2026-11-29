@@ -284,6 +284,7 @@ async function verifyLessonCompletion(browser, coursePath, lessonPath, taskId, v
 
         const taskField = page.locator("#solution-" + taskId);
         const verifiedField = page.locator("#verified-" + taskId);
+        const savedTime = verifiedField.locator("xpath=..").locator("time");
         const practiceProgram = page.locator("pre#practice-program, #practice-program pre");
         const starter = await taskField.evaluate(field => field.defaultValue);
         assert.ok(!(await taskField.isEditable()), "The task field must be read-only");
@@ -475,6 +476,8 @@ async function verifyLessonCompletion(browser, coursePath, lessonPath, taskId, v
         assert.notEqual(await status.textContent(), "Урок пройден.");
         await assertBadge(headerBadge, false);
 
+        const savedAt = new Date();
+        await page.clock.setFixedTime(savedAt);
         assert.ok(await compiler.evaluate(code => window.DotnetBrowserEditor.setCode(code), program));
         const runWithShortcut = viewport?.width <= 600;
         if (runWithShortcut) {
@@ -513,11 +516,22 @@ async function verifyLessonCompletion(browser, coursePath, lessonPath, taskId, v
         assert.equal(await taskField.inputValue(), starter, "A passing run must preserve the starter");
         assert.ok(await verifiedField.isVisible() && !(await verifiedField.isEditable()), "The passing solution must be visible and read-only");
         assert.equal(await verifiedField.inputValue(), verified, "A passing run must display the compiled method and imports");
+        assert.ok(await savedTime.isVisible(), "The saved solution must show its save time");
+        assert.equal(await savedTime.getAttribute("datetime"), savedAt.toISOString());
+        assert.equal(await savedTime.textContent(), await savedTime.evaluate(time =>
+            new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" }).format(new Date(time.dateTime))));
+        await page.clock.setFixedTime(new Date(+savedAt + 60_000));
         await start(compiler, wrongProgram);
         await waitForOutput(compiler, "synthetic Assert failed");
         assert.equal(await verifiedField.inputValue(), verified, "A later failing run must preserve the verified method");
+        assert.equal(await savedTime.getAttribute("datetime"), savedAt.toISOString(), "A failed run must preserve the save time");
         await assertBadge(headerBadge, true);
 
+        const [verifiedDownload] = await Promise.all([
+            page.waitForEvent("download"), page.getByRole("button", { name: "Скачать решение .cs" }).click()
+        ]);
+        assert.equal(readFileSync(await verifiedDownload.path(), "utf8"), verified, "The saved solution download must contain only C#");
+        assert.ok(await savedTime.isVisible(), "Download feedback must not replace the save time");
         await page.locator("#page-editor-copy").click();
         await page.waitForFunction(source => navigator.clipboard.readText().then(text => text === source), wrongProgram);
         const [currentDownload] = await Promise.all([
@@ -531,6 +545,16 @@ async function verifyLessonCompletion(browser, coursePath, lessonPath, taskId, v
         await assertBadge(headerBadge, true);
         assert.equal(await taskField.inputValue(), starter, "The canonical starter must survive reload");
         assert.equal(await verifiedField.inputValue(), verified, "The last verified method must survive reload");
+        assert.equal(await savedTime.getAttribute("datetime"), savedAt.toISOString(), "Reload must preserve the save time");
+
+        await page.evaluate(source => {
+            const { course, lesson } = document.getElementById("course-compiler").dataset;
+            localStorage.setItem(`dotnet-courses:practice-verified:${course}:${lesson}`, source);
+        }, verified);
+        await page.reload({waitUntil: "domcontentloaded"});
+        await verifiedField.waitFor({state: "visible"});
+        assert.equal(await verifiedField.inputValue(), verified, "A legacy saved solution must stay readable");
+        assert.ok(await savedTime.isHidden(), "A legacy solution has no recorded save time");
         const lessonNumber = await headerBadge.getAttribute("data-lesson");
         await page.goto(new URL(coursePath, site).href, { waitUntil: "domcontentloaded" });
         const badges = page.locator(".lesson-card [data-lesson-completion-badge]");

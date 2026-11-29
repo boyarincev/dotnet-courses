@@ -601,6 +601,7 @@ async function verifyBackup(browser, backup) {
             keys.forEach((key, index) => localStorage.setItem(key, values[index]));
         }, { keys: [sourceDraft, unrelatedDraft, foreignDraft], values: oldValues });
         const laterIds = new Set(laterQuestions.map(question => question.id));
+        const savedSolution = JSON.stringify({ source: "Сохранённое решение", savedAt: now.toISOString() });
         const imported = {
             ...backup,
             progress: {
@@ -611,7 +612,7 @@ async function verifyBackup(browser, backup) {
                 completedLessons: [2, deletedLesson],
                 editorDrafts: { 2: "Новый код", [deletedLesson]: "Код удалённого урока" },
                 taskDrafts: { 2: "Сохранённый метод", [deletedLesson]: "Метод удалённого урока" },
-                verifiedSolutions: { 2: "Сохранённое решение", [deletedLesson]: "Решение удалённого урока" },
+                verifiedSolutions: { 2: savedSolution, [deletedLesson]: "Решение удалённого урока" },
             },
         };
         await chooseBackup(page, {
@@ -635,7 +636,9 @@ async function verifyBackup(browser, backup) {
         await feedback.filter({ hasText: "Копия импортирована. Пропущено записей вне актуальной программы — 5." }).waitFor();
         assert.deepEqual(await readDrafts(), ["Новый код", ...oldValues.slice(1)], "Import preserves unrelated data");
         assert.deepEqual(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [sourceMethod, sourceSolution]),
-            ["Сохранённый метод", "Сохранённое решение"]);
+            ["Сохранённый метод", savedSolution]);
+        const exported = JSON.parse(await download(page, "#quiz-export-progress"));
+        assert.equal(exported.practice.verifiedSolutions[2], savedSolution, "Course backup must preserve the solution and its save time");
         assert.ok(await page.evaluate(course => window.DotnetLearning.progress.get("lesson", course, 2), mainCourse));
         await assertBadge(badge, true);
         await assertBadge(lessonBadge(page, addedLesson.number), false);

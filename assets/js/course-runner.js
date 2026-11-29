@@ -359,6 +359,13 @@
     label.className = "editor-label";
     label.textContent = "Последнее успешное решение";
 
+    const savedDate = document.createElement("div");
+    savedDate.className = "muted";
+    savedDate.hidden = true;
+    const savedTime = document.createElement("time");
+    savedDate.append("Сохранено ", savedTime);
+    const dateFormat = new Intl.DateTimeFormat("ru-RU", {dateStyle: "medium", timeStyle: "short"});
+
     const verifiedActions = document.createElement("div");
     verifiedActions.className = "practice-actions";
     const note = document.createElement("span");
@@ -383,18 +390,30 @@
       note.textContent = "Решение скачано.";
     });
     verifiedActions.append(copy, download, note);
-    verifiedSection.append(label, verifiedField, verifiedActions);
+    verifiedSection.append(label, savedDate, verifiedField, verifiedActions);
     migration.insertAdjacentElement("afterend", verifiedSection);
 
-    function showVerified(source, message) {
+    function showVerified(source, message, savedAt) {
       verifiedField.value = source;
+      const date = new Date(typeof savedAt === "string" ? savedAt : NaN);
+      const hasDate = Number.isFinite(date.getTime()) && date.toISOString() === savedAt;
+      savedDate.hidden = !hasDate;
+      savedTime.textContent = hasDate ? dateFormat.format(date) : "";
+      if (hasDate) savedTime.dateTime = savedAt;
+      else savedTime.removeAttribute("datetime");
       note.textContent = message;
       verifiedSection.hidden = false;
     }
 
     try {
-      const verified = localStorage.getItem(verifiedKey);
-      if (verified?.trim()) showVerified(verified, "Решение восстановлено из этого браузера.");
+      const stored = localStorage.getItem(verifiedKey);
+      if (stored?.trim()) {
+        let solution;
+        try { solution = JSON.parse(stored); }
+        catch { /* Older entries contain the C# source as plain text. */ }
+        const {source, savedAt} = typeof solution?.source === "string" ? solution : {source: stored};
+        showVerified(source, "Решение восстановлено из этого браузера.", savedAt);
+      }
     } catch {
       show(open, "Не удалось прочитать сохранённое решение в этом браузере.");
     }
@@ -427,8 +446,9 @@
       const verified = extractTaskSource(result.source, taskId);
       if (!verified) return;
       try {
-        localStorage.setItem(verifiedKey, verified);
-        showVerified(verified, "Решение сохранено в этом браузере.");
+        const savedAt = new Date().toISOString();
+        localStorage.setItem(verifiedKey, JSON.stringify({source: verified, savedAt}));
+        showVerified(verified, "Решение сохранено в этом браузере.", savedAt);
       } catch {
         showVerified(verified, "Чтобы сохранить решение, скачай .cs.");
       }

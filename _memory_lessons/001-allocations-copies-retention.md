@@ -11,7 +11,6 @@ code_framework: net10.0
 browser_runtime: '10'
 browser_start_snippet: allocations-copies-retention
 ---
-> **30 минут максимум.** Объяснение и пример — 8 минут, самостоятельная задача — 12 минут, проверка и повторение — около 10 минут.
 
 ## Зачем это нужно
 

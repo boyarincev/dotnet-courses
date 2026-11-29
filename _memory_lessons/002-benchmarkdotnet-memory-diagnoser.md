@@ -365,4 +365,4 @@ dotnet run -c Release -- --filter "*" --job Short
 
 **Связь с курсом C#/.NET.** В [уроке о `CountBy`]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}#snippet-countby) похожий вопрос возникает при подсчёте частот. Какие промежуточные данные нужны `GroupBy` и `CountBy`, если результат — только счётчики?
 
-**Следующий урок** — время жизни объектов и работа GC.
+**Следующий урок.** В [ALLOC-003 про поколения GC и LOH]({{ '/courses/memory/lessons/003-gc-generations-loh/' | relative_url }}) проследим, какие массивы байтов остаются достижимыми после вызова метода и когда GC сможет освободить их память. `Allocated` из этого урока показывает выделение памяти за операцию.

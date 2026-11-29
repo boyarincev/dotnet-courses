@@ -1,0 +1,330 @@
+---
+lesson_number: 2
+lesson_date: '29 ноября 2026'
+title: 'Сводка оплаченных заказов: замеры с BenchmarkDotNet и MemoryDiagnoser'
+summary: 'Сравниваем время и аллокации двух реализаций на одинаковых данных. Готовим вход заранее и проверяем результат до замера.'
+topic_id: 'ALLOC-002'
+dotnet_feature: 'BenchmarkDotNet · MemoryDiagnoser'
+series: 'Модель памяти и измерения'
+code_framework: net10.0
+browser_runtime: '10'
+browser_start_snippet: benchmark-input
+---
+
+## Зачем это нужно
+
+В [первом уроке]({{ '/courses/memory/lessons/001-allocations-copies-retention/' | relative_url }}#lesson-task) `ParsePaid` возвращал список оплаченных заказов, а в задании `SummarizePaid` нужно было вернуть сводку. Для отчёта нужны только количество оплаченных заказов и общая сумма. Теперь выясним, сколько времени и памяти тратят два способа получить эту сводку. Сохраним исходный вариант со списком и сравним его с твоим способом подсчёта. BenchmarkDotNet выполнит повторные запуски, а `MemoryDiagnoser` покажет выделенную память в расчёте на вызов.
+
+## Что именно измеряем
+
+Одна операция обрабатывает **все семь входных строк** и возвращает одну пару `(PaidCount, Total)`. Вариант `ViaList` вызывает `ParsePaid`, затем берёт количество и сумму из списка. Вариант `Candidate` вызывает твой `SummarizePaid`. Оба разбирают строки, поэтому затраты на разбор входят в замер.
+
+- `[GlobalSetup]` готовит массив до измеряемых вызовов. В нашем стенде оба варианта получают одинаковые строки в одинаковом порядке. Время подготовки и память под входной массив остаются за границей операции. [Подготовка входа в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html#sample-introsetupcleanupglobal)
+- `[Benchmark]` отмечает методы для замера. `Baseline = true` у `ViaList` выбирает исходный вариант для относительного сравнения. [Базовый вариант в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/baselines.html#sample-introbenchmarkbaseline)
+- `Mean` показывает среднее время операции, а `[MemoryDiagnoser]` добавляет `Allocated` — объём управляемой памяти, выделенной на одну операцию. В `Allocated` входят и выделения под объекты, которые успели стать недостижимыми во время вызова. [Поля отчёта](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-5-view-results), [расчёт `Allocated` в версии 0.15.8](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Diagnosers/MemoryDiagnoser.cs#L35-L45)
+
+Запускаем в [конфигурации Release](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-4-run-benchmarks). Перед основными измерениями BenchmarkDotNet [делает прогрев](https://benchmarkdotnet.org/articles/guides/how-it-works.html), поэтому отчёт описывает повторные вызовы обработчика. По одному короткому прогону сравни затраты на память и время отдельно. Если разница в `Mean` сопоставима с разбросом замеров (`StdDev`), для вывода о скорости понадобятся дополнительные измерения.
+
+## Вход для обоих вариантов
+
+Возьмём семь строк из ALLOC-001. В них есть оплаченные, неоплаченные и ошибочные записи. Запусти пример в браузере и проверь размер массива и крайние записи. Такой же массив создаёт `Setup` в консольном стенде. Последняя строка содержит пустой `ID` и входит в сводку.
+
+~~~csharp
+using System;
+
+public static class Program
+{
+    public static void Main()
+    {
+        string[] rows =
+        [
+            "ORD-1042;paid;1499.90",
+            "ORD-1043;new;250.00",
+            "ORD-1044;paid;80.00",
+            "broken",
+            "ORD-1045;paid;not-a-number",
+            "ORD-1046;PAID;30.00",
+            ";paid;4"
+        ];
+
+        Console.WriteLine($"Rows: {rows.Length}");
+        Console.WriteLine($"First row: {rows[0]}");
+        Console.WriteLine($"Last row: {rows[^1]}");
+    }
+}
+~~~
+{: #snippet-benchmark-input }
+
+~~~text
+Rows: 7
+First row: ORD-1042;paid;1499.90
+Last row: ;paid;4
+~~~
+{: #output-benchmark-input }
+
+## Консольный стенд
+
+Понадобится SDK .NET 10. Для проекта `net10.0` по умолчанию используется [C# 14](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning#defaults). Если установлено несколько SDK, перед созданием проекта [выбери .NET 10 через `global.json`](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json#version). Версию пакета [BenchmarkDotNet](https://www.nuget.org/packages/BenchmarkDotNet/0.15.8) закрепим.
+
+~~~bash
+dotnet --version
+dotnet new console -n OrderBenchmarks -f net10.0
+cd OrderBenchmarks
+dotnet add package BenchmarkDotNet --version 0.15.8
+~~~
+
+Замени сгенерированный `Program.cs` кодом стенда. В заготовке `SummarizePaid` пока вызывает `SummarizeViaList`. Подключишь свою реализацию в задании и добавишь `Candidate` в замер.
+
+~~~csharp
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Running;
+
+internal struct Order
+{
+    public string Id;
+    public decimal Amount;
+
+    public Order(string id, decimal amount)
+    {
+        Id = id;
+        Amount = amount;
+    }
+}
+
+[MemoryDiagnoser]
+public class PaidOrderBenchmarks
+{
+    private string[] rows = [];
+
+    [GlobalSetup]
+    public void Setup()
+    {
+        rows =
+        [
+            "ORD-1042;paid;1499.90",
+            "ORD-1043;new;250.00",
+            "ORD-1044;paid;80.00",
+            "broken",
+            "ORD-1045;paid;not-a-number",
+            "ORD-1046;PAID;30.00",
+            ";paid;4"
+        ];
+    }
+
+    [Benchmark(Baseline = true)]
+    public (int PaidCount, decimal Total) ViaList() => SummarizeViaList(rows);
+
+    // [Benchmark]
+    public (int PaidCount, decimal Total) Candidate() => SummarizePaid(rows);
+
+    static (int PaidCount, decimal Total) SummarizePaid(IEnumerable<string> rows)
+    {
+        // Вставь тело SummarizePaid, которое прошло проверки ALLOC-TASK-002.
+        return SummarizeViaList(rows);
+    }
+
+    private static (int PaidCount, decimal Total) SummarizeViaList(IEnumerable<string> rows)
+    {
+        List<Order> paid = ParsePaid(rows);
+        decimal total = 0m;
+        foreach (Order order in paid)
+        {
+            total += order.Amount;
+        }
+        return (paid.Count, total);
+    }
+
+    private static List<Order> ParsePaid(IEnumerable<string> rows)
+    {
+        var result = new List<Order>();
+        foreach (string row in rows)
+        {
+            string[] fields = row.Split(separator: ';');
+            if (fields.Length != 3 || fields[1] != "paid")
+                continue;
+
+            if (!decimal.TryParse(
+                    s: fields[2],
+                    style: NumberStyles.Number,
+                    provider: CultureInfo.InvariantCulture,
+                    result: out decimal amount))
+            {
+                continue;
+            }
+
+            result.Add(new Order(id: fields[0], amount: amount));
+        }
+        return result;
+    }
+
+    public static void Check()
+    {
+        var benchmarks = new PaidOrderBenchmarks();
+        benchmarks.Setup();
+        var summary = benchmarks.CheckResult(expected: (3, 1583.90m));
+
+        benchmarks.rows = [];
+        benchmarks.CheckResult(expected: (0, 0m));
+
+        Console.WriteLine(FormattableString.Invariant($"Paid orders: {summary.PaidCount}, total: {summary.Total:F2}"));
+    }
+
+    private (int PaidCount, decimal Total) CheckResult((int PaidCount, decimal Total) expected)
+    {
+        var baseline = ViaList();
+        var candidate = Candidate();
+        if (baseline != expected || candidate != expected)
+        {
+            throw new InvalidOperationException(FormattableString.Invariant(
+                $"Ожидалось ({expected.PaidCount}, {expected.Total}), ViaList вернул ({baseline.PaidCount}, {baseline.Total}), Candidate вернул ({candidate.PaidCount}, {candidate.Total})."));
+        }
+
+        return baseline;
+    }
+}
+
+public static class Program
+{
+    public static void Main(string[] args)
+    {
+        if (args is ["--check"])
+        {
+            PaidOrderBenchmarks.Check();
+            return;
+        }
+
+        BenchmarkSwitcher.FromTypes([typeof(PaidOrderBenchmarks)]).Run(args);
+    }
+}
+~~~
+{: #benchmark-program }
+
+## Напиши код сам · ALLOC-TASK-002 {#lesson-task}
+
+Возьми свой `SummarizePaid` из [первого задания]({{ '/courses/memory/lessons/001-allocations-copies-retention/' | relative_url }}#lesson-task). Вставь тело метода в заготовку ниже. Если в решении есть дополнительные директивы `using` или вспомогательные методы, перенеси их вместе с телом. Запусти исходные `Assert`. Метод принимает `IEnumerable<string>`, проходит по нему один раз и возвращает количество оплаченных заказов и их общую сумму. Применяй [те же правила разбора]({{ '/courses/memory/lessons/001-allocations-copies-retention/' | relative_url }}#lesson-task), включая учёт регистра статуса и сохранение пустого `ID`.
+
+Смешанный вход из семи записей даёт `(3, 1583.90m)`. Проверки также охватывают пустой ввод, суммы со знаком и разделителем групп разрядов и записи с неверным числом полей.
+
+<details><summary>Необязательная подсказка</summary><p>Перенеси проверенную реализацию SummarizePaid в одноимённый метод стенда. Методы ViaList и Candidate должны обрабатывать подготовленные Setup строки и возвращать одну и ту же сводку.</p></details>
+
+~~~csharp
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+public static class Program
+{
+    // BEGIN ALLOC-TASK-002
+    static (int PaidCount, decimal Total) SummarizePaid(IEnumerable<string> rows)
+    {
+        // Вставь сюда тело SummarizePaid из ALLOC-TASK-001.
+        // В строках "ID;status;amount" посчитай число записей со статусом "paid"
+        // с учётом регистра и сумму их amount. Верни (PaidCount, Total).
+        // Сохраняй пустые поля. Пропускай строки с числом полей, отличным от трёх,
+        // и суммы, которые не разбираются с NumberStyles.Number и CultureInfo.InvariantCulture.
+        // Пройди вход один раз без промежуточной коллекции заказов.
+
+        throw new NotImplementedException();
+    }
+    // END ALLOC-TASK-002
+
+    public static void Main()
+    {
+        var mixed = SummarizePaid(
+        [
+            "ORD-1042;paid;1499.90",
+            "ORD-1043;new;250.00",
+            "ORD-1044;paid;80.00",
+            "broken",
+            "ORD-1045;paid;not-a-number",
+            "ORD-1046;PAID;30.00",
+            ";paid;4"
+        ]);
+        Assert(mixed == (3, 1583.90m), FormattableString.Invariant(
+            $"Для смешанного пакета ожидалось (3, 1583.90) с учётом записи с пустым ID. Получено ({mixed.PaidCount}, {mixed.Total})."));
+
+        var empty = SummarizePaid(Array.Empty<string>());
+        Assert(empty == (0, 0m), FormattableString.Invariant(
+            $"Для пустого ввода ожидалось (0, 0). Получено ({empty.PaidCount}, {empty.Total})."));
+
+        int enumerations = 0;
+        var previousCulture = CultureInfo.CurrentCulture;
+        var commaCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        commaCulture.NumberFormat.NumberDecimalSeparator = ",";
+        commaCulture.NumberFormat.NumberGroupSeparator = " ";
+
+        (int PaidCount, decimal Total) withSignedAmounts;
+        try
+        {
+            CultureInfo.CurrentCulture = commaCulture;
+            withSignedAmounts = SummarizePaid(EnumerateRows());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+
+        Assert(withSignedAmounts == (2, 10.25m) && enumerations == 1, FormattableString.Invariant(
+            $"Для сумм со знаком и разделителями разрядов при культуре с десятичной запятой ожидалось (2, 10.25) за один проход. Получено ({withSignedAmounts.PaidCount}, {withSignedAmounts.Total}) за {enumerations} проходов."));
+
+        Console.WriteLine("Все проверки пройдены");
+
+        IEnumerable<string> EnumerateRows()
+        {
+            enumerations++;
+            yield return "ORD-5;paid;-1,020.50";
+            yield return "ORD-6;new;999.00";
+            yield return "ORD-7;paid;1,030.75";
+            yield return "ORD-8;paid;4;";
+        }
+    }
+
+    private static void Assert(bool condition, string failureMessage)
+    {
+        if (!condition)
+            throw new InvalidOperationException("❌ ALLOC-TASK-002: " + failureMessage);
+    }
+}
+~~~
+{: #practice-program }
+
+<script type="text/plain" id="practice-wrong-body">
+return (0, 0m);
+</script>
+
+После успешных `Assert` вставь это же тело в `SummarizePaid` консольного стенда. Если оно использует дополнительные директивы `using` или вспомогательные методы, перенеси и их. Над `Candidate` убери `//` перед `[Benchmark]`. Это добавит твой вариант в отчёт. Сначала проверь оба обработчика на общем входе, затем сделай [короткий прогон BenchmarkDotNet](https://benchmarkdotnet.org/articles/guides/console-args.html#more).
+
+~~~bash
+dotnet run -c Release -- --check
+dotnet run -c Release -- --filter '*' --job Short
+~~~
+
+Ожидаемый вывод `--check`.
+
+~~~text
+Paid orders: 3, total: 1583.90
+~~~
+
+В отчёте найди строки `ViaList` и `Candidate`. Запиши свои `Mean` и `Allocated` для обоих методов. Объясни, какие аллокации связаны с промежуточным списком и какие даёт разбор строк. Если ты изменил и разбор, разница в `Allocated` показывает общий эффект этих правок. Если столбец `Gen0` есть, он показывает число сборок поколения 0 в расчёте на 1000 операций. [Столбцы отчёта `MemoryDiagnoser`](https://benchmarkdotnet.org/articles/configs/diagnosers.html#usage)
+
+<section aria-labelledby="lesson-self-check" markdown="1">
+
+## Проверь себя после задания {#lesson-self-check}
+
+- Входит ли подготовка семи строк в `Mean` для `ViaList`? Назови метод, который готовит вход.
+- Как объяснить разницу в `Allocated`, если оба варианта возвращают `(3, 1583.90m)`?
+
+</section>
+
+## Что запомнить
+
+Сначала проверь, что варианты выполняют одинаковую работу на одинаковом входе. Затем зафиксируй границы операции и сравни время и выделенную память отдельно.
+
+Браузерный зачёт подтверждает корректность обработчика. Практика закончена после сравнения двух строк отчёта и объяснения разницы. Затем открой [квиз второго урока]({{ '/courses/memory/quiz/' | relative_url }}?through=2).
+
+**Связь с курсом C#/.NET.** В [уроке о `CountBy`]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}#snippet-countby) похожий вопрос возникает при подсчёте частот. Какие промежуточные данные нужны `GroupBy` и `CountBy`, если результат — только счётчики?
+
+**Следующий урок** — время жизни объектов и работа GC.

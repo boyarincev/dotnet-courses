@@ -166,7 +166,7 @@ async function verifyLessonExample(browser, lesson) {
             page.once("dialog", dialog => dialog.accept());
         }
 
-        if (browserRuntime === "11") {
+        if (browserRuntime === "11" || taskId === "ALLOC-TASK-002") {
             await page.getByRole("button", { name: "Открыть заготовку", exact: true }).click();
             const starter = await iframe.evaluate(element => element.contentWindow.DotnetBrowserEditor.getCode());
             assert.equal(starter.trimEnd(), practice.trimEnd(), `${taskId}: the editor must open the complete practice`);

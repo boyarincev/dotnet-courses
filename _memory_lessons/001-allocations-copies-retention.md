@@ -291,6 +291,6 @@ return (0, 0m);
 
 **Связь с другим курсом.** В [примере из урока о `params`]({{ '/courses/csharp-dotnet-9-11/lessons/001-params-countby/' | relative_url }}#snippet-params-span) вызов `Sum(10, 20, 30)` показывает способ избежать временного массива аргументов. Позже вернёмся к нему с измерениями.
 
-**Следующий урок:** `ALLOC-002` — BenchmarkDotNet, `MemoryDiagnoser` и сравнение аллокаций.
+**Следующий урок.** В [ALLOC-002 про `MemoryDiagnoser`]({{ '/courses/memory/lessons/002-benchmarkdotnet-memory-diagnoser/' | relative_url }}) сравним аллокации при разборе одних и тех же строк. Оба варианта вернут одну сводку. Первый сначала соберёт список заказов через `ParsePaid`, второй посчитает итог напрямую в `SummarizePaid`.
 
 **Официальная документация:** [типы значений](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/value-types), [GC и управление памятью](https://learn.microsoft.com/dotnet/standard/garbage-collection/fundamentals), [оптимизация C#](https://learn.microsoft.com/dotnet/csharp/advanced-topics/performance/).

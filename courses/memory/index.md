@@ -32,5 +32,5 @@ permalink: /courses/memory/
 {% endcapture %}
 {% include course-lessons.html lessons=site.memory_lessons questions=site.data.memory_questions course="memory" quiz="/courses/memory/quiz/" related="/courses/csharp-dotnet-9-11/" related_label="Связанный курс: новинки .NET" overview=course_overview %}
 <h2>Что будет дальше</h2>
-<p>Следующие темы: измерение аллокаций в BenchmarkDotNet, работа GC, Span и ReadOnlySpan, затем отдельная большая цепочка из девяти занятий по readonly. Полная программа и персональные результаты хранятся отдельно от публичного сайта.</p>
+<p>Дальше разберём работу GC, Span и ReadOnlySpan, а затем пройдём девять занятий по readonly. Полная программа и персональные результаты хранятся отдельно от публичного сайта.</p>
 {% include course-backup.html lessons=site.memory_lessons %}

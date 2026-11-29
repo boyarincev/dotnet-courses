@@ -94,6 +94,10 @@ jobs:
         run: |
           node _browser/verify_practice_assertions.cjs
           node _browser/verify_lessons.cjs
+      - name: Verify the ALLOC-002 BenchmarkDotNet sample
+        if: contains(fromJSON(steps.lesson_checks.outputs.lessons), '_memory_lessons/002-benchmarkdotnet-memory-diagnoser.md')
+        timeout-minutes: 5
+        run: node _browser/verify_benchmark.cjs
       - name: Build browser compilers with a cache miss
         if: steps.lesson_checks.outputs.rebuild_compilers != ''
         env:

@@ -318,11 +318,14 @@ public static class Program
 return (0, 0m);
 </script>
 
-После успешных `Assert` вставь это же тело в `SummarizePaid` консольного стенда. Если оно использует дополнительные директивы `using` или вспомогательные методы, перенеси и их. Над `Candidate` убери `//` перед `[Benchmark]`. Это добавит твой вариант в отчёт. Сначала проверь оба обработчика на входах обоих размеров, затем сделай [короткий прогон BenchmarkDotNet](https://benchmarkdotnet.org/articles/guides/console-args.html#more).
+После успешных `Assert` вставь это же тело в `SummarizePaid` консольного стенда. Если оно использует дополнительные директивы `using` или вспомогательные методы, перенеси и их. Над `Candidate` убери `//` перед `[Benchmark]`. Это добавит твой вариант в отчёт.
+
+Выполняй команды в каталоге `OrderBenchmarks`. `-c Release` задаёт конфигурацию сборки и запуска. Отдельное `--` передаёт все следующие аргументы приложению. [Аргументы `dotnet run`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-run#forward-arguments-to-the-application)
+
+**Проверка сводки.** `--check` включает проверку, реализованную в нашем стенде. Он проверяет результаты `ViaList` и `Candidate` на пустом входе и на входах из 7 и 896 строк. После проверки программа завершает работу.
 
 ~~~bash
 dotnet run -c Release -- --check
-dotnet run -c Release -- --filter '*' --job Short
 ~~~
 
 Ожидаемый вывод `--check`.
@@ -331,6 +334,14 @@ dotnet run -c Release -- --filter '*' --job Short
 Rows: 7, paid orders: 3, total: 1583.90
 Rows: 896, paid orders: 384, total: 202739.20
 ~~~
+
+**Замер.** После успешной проверки запусти BenchmarkDotNet. `--filter "*"` выбирает все включённые бенчмарки. Здесь это `ViaList` и `Candidate` для обоих размеров входа. `--job Short` задаёт короткий прогон. [Фильтр BenchmarkDotNet](https://benchmarkdotnet.org/articles/guides/console-args.html#filter) · [Режимы прогона](https://benchmarkdotnet.org/articles/guides/console-args.html#more)
+
+~~~bash
+dotnet run -c Release -- --filter "*" --job Short
+~~~
+
+Используй двойные кавычки вокруг `*`. В `cmd.exe` одинарные кавычки попадают в сам фильтр и приводят к сообщению `0 benchmarks`. В Bash и Zsh кавычки защищают звёздочку от подстановки имён файлов. [Подстановка имён в Bash](https://www.gnu.org/software/bash/manual/html_node/Filename-Expansion.html) · [Подстановка имён в Zsh](https://zsh.sourceforge.io/Doc/Release/Expansion.html#Filename-Generation)
 
 В отчёте найди `ViaList` и `Candidate` для каждого значения `RowCount`. Сначала сравни `Mean` и `Allocated` внутри каждого размера. Затем посмотри, как размер входа повлиял на разницу в `Allocated` между методами. Чтобы сравнить эту разницу в расчёте на одну входную строку, приведи значения к байтам, вычти `Allocated` для `Candidate` из `Allocated` для `ViaList` и раздели на `RowCount`.
 

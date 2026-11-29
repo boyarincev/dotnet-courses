@@ -121,7 +121,7 @@ static bool TryReadRoute<TAlternateKey>(
 
 Реализуй `TryReadLimit` примерно за 10–12 минут. Для основного маршрута используй [`Dictionary.TryGetValue`](<https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.trygetvalue?view=net-9.0#system-collections-generic-dictionary-2-trygetvalue(-0-1@)>). В сигнатуре метода замени тип параметра `fallback` на обобщённый `TFallbackKey` с ограничениями `notnull, allows ref struct`. Тип `route` оставь `string`. Поиск по запасному ключу сделай через `GetAlternateLookup` и `AlternateLookup.TryGetValue`, как в [методе `TryReadRoute`](#snippet-full-program). Компаратор словаря уже поддерживает символьные срезы. При ревью решения проверим, что запасной поиск выполняется только при промахе основного и использует сам срез.
 
-Открой заготовку, измени сигнатуру, заполни метод и нажми «Запустить текущий код». Для локальной проверки нажми «Скачать Program.cs» под редактором, замени файл в проекте `RouteLookup` и выполни `dotnet run`.
+Открой заготовку, измени сигнатуру, заполни метод и нажми «Запустить текущий код». Для локальной проверки нажми «Скачать Program.cs» под редактором, замени файл в проекте `RouteLookup` и выполни `dotnet run` в каталоге `RouteLookup`.
 
 ~~~csharp
 using System;

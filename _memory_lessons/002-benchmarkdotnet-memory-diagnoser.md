@@ -23,52 +23,58 @@ browser_start_snippet: benchmark-input
 - `[GlobalSetup]` готовит массив до измеряемых вызовов. В нашем стенде оба варианта получают одинаковые строки в одинаковом порядке. Время подготовки и память под входной массив остаются за границей операции. [Подготовка входа в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html#sample-introsetupcleanupglobal)
 - `[Benchmark]` отмечает методы для замера. `Baseline = true` у `ViaList` выбирает исходный вариант для относительного сравнения. [Базовый вариант в BenchmarkDotNet](https://benchmarkdotnet.org/articles/features/baselines.html#sample-introbenchmarkbaseline)
 - `Mean` показывает среднее время операции, а `[MemoryDiagnoser]` добавляет `Allocated` — объём управляемой памяти, выделенной на одну операцию. В `Allocated` входят и выделения под объекты, которые успели стать недостижимыми во время вызова. [Поля отчёта](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-5-view-results), [расчёт `Allocated` в версии 0.15.8](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Diagnosers/MemoryDiagnoser.cs#L35-L45)
+- `StdDev` — стандартное отклонение времени. Чем оно больше, тем сильнее отдельные измерения разбросаны вокруг среднего. [Легенда отчёта BenchmarkDotNet](https://benchmarkdotnet.org/articles/samples/IntroStatisticalTesting.html#output)
 
-Запускаем в [конфигурации Release](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-4-run-benchmarks). Перед основными измерениями BenchmarkDotNet [делает прогрев](https://benchmarkdotnet.org/articles/guides/how-it-works.html), поэтому отчёт описывает повторные вызовы обработчика. По одному короткому прогону сравни затраты на память и время отдельно. Если разница в `Mean` сопоставима с разбросом замеров (`StdDev`), для вывода о скорости понадобятся дополнительные измерения.
+Запускаем в [конфигурации Release](https://benchmarkdotnet.org/articles/guides/getting-started.html#step-4-run-benchmarks). Перед основными измерениями BenchmarkDotNet [делает прогрев](https://benchmarkdotnet.org/articles/guides/how-it-works.html), поэтому отчёт описывает повторные вызовы обработчика. По одному короткому прогону сравни затраты на память и время отдельно. Если средние времена (`Mean`) двух методов близки, повтори замер с тем же `RowCount` и настройками. Проверь, получается ли у одного и того же метода меньшее время в обоих прогонах.
 
-## Вход для обоих вариантов
+## Входные данные и рост списка
 
-Возьмём семь строк из ALLOC-001. В них есть оплаченные, неоплаченные и ошибочные записи. Запусти пример в браузере и проверь размер массива и крайние записи. `Setup` в консольном стенде берёт те же семь записей. Для второго размера он повторяет их 128 раз. Порядок записей и доля оплаченных заказов при этом сохраняются. Последняя строка содержит пустой `ID` и входит в сводку.
+В семи строках из ALLOC-001 есть три оплаченных заказа, включая запись с пустым `ID`. Для второго размера `Setup` повторяет пакет 128 раз. Получается 896 строк и 384 оплаченных заказа. Оба варианта получают один и тот же набор для каждого размера.
+
+`Capacity` показывает, сколько элементов помещается во внутреннем массиве списка. При росте ёмкости список получает новый массив. Пример воспроизводит добавление 3 и 384 уже отобранных заказов и считает изменения ёмкости. Спрогнозируй число изменений и проверь себя запуском. [Как растёт `List<T>`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.add?view=net-10.0#remarks)
 
 ~~~csharp
 using System;
+using System.Collections.Generic;
 
-public static class Program
+int[] paidCounts = [3, 384];
+var order = new Order("ORD-1042", 1499.90m);
+
+foreach (int paidCount in paidCounts)
 {
-    public static void Main()
-    {
-        string[] rows =
-        [
-            "ORD-1042;paid;1499.90",
-            "ORD-1043;new;250.00",
-            "ORD-1044;paid;80.00",
-            "broken",
-            "ORD-1045;paid;not-a-number",
-            "ORD-1046;PAID;30.00",
-            ";paid;4"
-        ];
+    var paid = new List<Order>();
+    int changes = 0;
 
-        Console.WriteLine($"Rows: {rows.Length}");
-        Console.WriteLine($"First row: {rows[0]}");
-        Console.WriteLine($"Last row: {rows[^1]}");
+    for (int i = 0; i < paidCount; i++)
+    {
+        int previousCapacity = paid.Capacity;
+        paid.Add(order);
+        if (paid.Capacity != previousCapacity)
+            changes++;
     }
+
+    Console.WriteLine($"Paid orders: {paid.Count}, capacity: {paid.Capacity}, capacity changes: {changes}");
 }
+
+internal readonly record struct Order(string Id, decimal Amount);
 ~~~
 {: #snippet-benchmark-input }
 
 ~~~text
-Rows: 7
-First row: ORD-1042;paid;1499.90
-Last row: ;paid;4
+Paid orders: 3, capacity: 4, capacity changes: 1
+Paid orders: 384, capacity: 512, capacity changes: 8
 ~~~
 {: #output-benchmark-input }
 
 ## Консольный стенд
 
-Понадобится SDK .NET 10. Для проекта `net10.0` по умолчанию используется [C# 14](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning#defaults). Если установлено несколько SDK, перед созданием проекта [выбери .NET 10 через `global.json`](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json#version). Версию пакета [BenchmarkDotNet](https://www.nuget.org/packages/BenchmarkDotNet/0.15.8) закрепим.
+Для сборки подойдёт SDK .NET 10 или 11. Параметр `-f net10.0` задаёт целевую платформу. Для запуска нужна установленная среда выполнения .NET 10. В выводе `dotnet --list-runtimes` проверь строку `Microsoft.NETCore.App` с версией `10.0.x`. Для проекта `net10.0` по умолчанию используется C# 14. [Параметры `dotnet new console`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-new-sdk-templates#console) · [Выбор среды выполнения](https://learn.microsoft.com/en-us/dotnet/core/versions/selection#framework-dependent-apps-roll-forward) · [Версии C# по умолчанию](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning#defaults)
+
+В проект добавим [BenchmarkDotNet 0.15.8](https://www.nuget.org/packages/BenchmarkDotNet/0.15.8).
 
 ~~~bash
 dotnet --version
+dotnet --list-runtimes
 dotnet new console -n OrderBenchmarks -f net10.0
 cd OrderBenchmarks
 dotnet add package BenchmarkDotNet --version 0.15.8
@@ -328,7 +334,7 @@ Rows: 896, paid orders: 384, total: 202739.20
 
 В отчёте найди `ViaList` и `Candidate` для каждого значения `RowCount`. Сначала сравни `Mean` и `Allocated` внутри каждого размера. Затем посмотри, как размер входа повлиял на разницу в `Allocated` между методами. Чтобы сравнить эту разницу в расчёте на одну входную строку, приведи значения к байтам, вычти `Allocated` для `Candidate` из `Allocated` для `ViaList` и раздели на `RowCount`.
 
-При росте списка `ViaList` выделяет новые внутренние массивы и копирует в них элементы. Если ты изменил также разбор строк, разница в `Allocated` показывает общий эффект изменений. Если столбец `Gen0` есть, он показывает число сборок поколения 0 в расчёте на 1000 операций. [Как растёт `List<T>`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.add?view=net-10.0#remarks) · [Столбцы отчёта `MemoryDiagnoser`](https://benchmarkdotnet.org/articles/configs/diagnosers.html#usage)
+Сопоставь изменение разницы в `Allocated` с числом изменений `Capacity` из [браузерного примера](#snippet-benchmark-input). Если ты изменил также разбор строк, разница в `Allocated` показывает общий эффект изменений. Если столбец `Gen0` есть, он показывает число сборок поколения 0 в расчёте на 1000 операций. [Столбцы отчёта `MemoryDiagnoser`](https://benchmarkdotnet.org/articles/configs/diagnosers.html#usage)
 
 <section aria-labelledby="lesson-self-check" markdown="1">
 

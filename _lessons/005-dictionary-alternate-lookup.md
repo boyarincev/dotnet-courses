@@ -31,7 +31,7 @@ browser_start_snippet: full-program
 
 Компаратор словаря должен реализовывать `IAlternateEqualityComparer<TAlternateKey, TKey>` для нужной пары типов. Например, в `Dictionary<Guid, int>` можно искать по двоичному идентификатору, представленному срезом из 16 байтов. Для этого нужен собственный компаратор, который реализует `IEqualityComparer<Guid>` и `IAlternateEqualityComparer<ReadOnlySpan<byte>, Guid>`. `Equals` должен считать байты и соответствующий `Guid` одним ключом. Для них `GetHashCode` должен возвращать одинаковый хеш-код. [Документация IAlternateEqualityComparer](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ialternateequalitycomparer-2?view=net-9.0) · [Требование к хеш-коду](<https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ialternateequalitycomparer-2.gethashcode?view=net-9.0#system-collections-generic-ialternateequalitycomparer-2-gethashcode(-0)>)
 
-Ниже сигнатуры двух методов из примера. Ограничение `notnull` у `GetAlternateLookup` можно сверить в [исходниках .NET 9](https://github.com/dotnet/runtime/blob/v9.0.0/src/libraries/System.Collections/ref/System.Collections.cs#L674).
+Ниже сигнатуры двух методов из примера. Ограничение `notnull` у `GetAlternateLookup` можно сверить в [исходниках .NET 9](https://github.com/dotnet/runtime/blob/v9.0.0/src/libraries/System.Collections/ref/System.Collections.cs#L673).
 
 ~~~csharp
 public AlternateLookup<TAlternateKey> GetAlternateLookup<TAlternateKey>()
@@ -61,7 +61,7 @@ public bool TryGetValue(TAlternateKey key, out TValue value);
 
 В программе два поиска. Для `/ORDERS` ожидаем лимит 120, а ключа `/status` в словаре нет.
 
-Нажми «Запустить этот пример» под программой. Для локального запуска нужен SDK .NET 9. Проект `net9.0` по умолчанию использует C# 13. [Версии языка по умолчанию](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning#defaults)
+Нажми «Запустить этот пример» под программой. Для локального запуска подойдёт SDK .NET 9. Проект `net9.0` по умолчанию использует C# 13. [Версии языка по умолчанию](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-versioning#defaults)
 
 ~~~sh
 dotnet new console -f net9.0 -o RouteLookup
@@ -113,30 +113,30 @@ static bool TryReadRoute<TAlternateKey>(
 
 ## Напиши код сам · TASK-005 {#lesson-task}
 
-У тебя есть словарь лимитов и два ключа для одного запроса — маршрут и резервный маршрут. Реализуй `TryReadLimit` примерно за 10–12 минут. В одном вызове оба ключа имеют один тип `TAlternateKey`. В проверках это `ReadOnlySpan<char>`.
+Для запроса нужно найти лимит в словаре `Dictionary<string, int>`. Основной маршрут `route` уже передан строкой. Запасной маршрут `fallback` получен как срез строки настройки.
 
-- Сначала ищи `route`. Если он найден, верни `true` и его лимит через `limit`. Нулевой лимит тоже считается найденным.
-- Если `route` отсутствует, ищи `fallback`. При совпадении верни `true` и его лимит.
-- Если в словаре нет ни одного из ключей, верни `false` и установи `limit` в `0`.
+- Если в словаре есть `route`, верни `true` и запиши его лимит в `limit`. Лимит `0` тоже считается найденным.
+- Если `route` отсутствует, попробуй найти `fallback`, используя срез напрямую. При совпадении верни `true` и запиши лимит запасного маршрута.
+- Если оба маршрута отсутствуют в словаре, верни `false` и запиши в `limit` значение `0`.
 
-Возьми за ориентир метод [`TryReadRoute` в примере](#snippet-full-program). Получи `lookup` вызовом `limits.GetAlternateLookup<TAlternateKey>()`. Чтобы поискать ключ, вызови `lookup.TryGetValue(key: route, out limit)`. Правила сравнения задаёт готовый словарь, его компаратор совместим с типом обоих ключей. `Assert` проверяют результат поиска. При ревью кода проверь, что резервный ключ запрашивается только при отсутствии основного.
+Реализуй `TryReadLimit` примерно за 10–12 минут. Для основного маршрута используй [`Dictionary.TryGetValue`](<https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.trygetvalue?view=net-9.0#system-collections-generic-dictionary-2-trygetvalue(-0-1@)>). В сигнатуре метода замени тип параметра `fallback` на обобщённый `TFallbackKey` с ограничениями `notnull, allows ref struct`. Тип `route` оставь `string`. Поиск по запасному ключу сделай через `GetAlternateLookup` и `AlternateLookup.TryGetValue`, как в [методе `TryReadRoute`](#snippet-full-program). Компаратор словаря уже поддерживает символьные срезы. При ревью решения проверим, что запасной поиск выполняется только при промахе основного и использует сам срез.
 
-Открой заготовку, заполни метод и нажми «Запустить текущий код». Для локальной проверки нажми «Скачать Program.cs» под редактором, замени файл в проекте `RouteLookup` и выполни `dotnet run`.
+Открой заготовку, измени сигнатуру, заполни метод и нажми «Запустить текущий код». Для локальной проверки нажми «Скачать Program.cs» под редактором, замени файл в проекте `RouteLookup` и выполни `dotnet run`.
 
 ~~~csharp
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 
 public static class Program
 {
     // BEGIN TASK-005
-    static bool TryReadLimit<TAlternateKey>(
-        Dictionary<string, int> limits, TAlternateKey route, TAlternateKey fallback, out int limit)
-        where TAlternateKey : notnull, allows ref struct
+    static bool TryReadLimit(
+        Dictionary<string, int> limits, string route, ReadOnlySpan<char> fallback, out int limit)
     {
-        // Найди лимит по route через GetAlternateLookup и TryGetValue.
-        // Компаратор словаря совместим с типом ключа.
-        // Ищи fallback только при отсутствии route. Нулевой лимит считается найденным.
+        // Найди лимит для строкового ключа route. Лимит 0 считается найденным.
+        // Если route отсутствует, ищи по запасному ключу fallback через GetAlternateLookup.
+        // Обобщи тип fallback и разреши передавать ReadOnlySpan<char> через allows ref struct.
         // Верни true и найденный лимит. Если оба ключа отсутствуют, верни false и 0.
         throw new NotImplementedException();
     }
@@ -150,33 +150,38 @@ public static class Program
             ["/health"] = 0
         };
 
-        ReadOnlySpan<char> orders = "GET /ORDERS HTTP/1.1".AsSpan(start: 4, length: 7);
+        string setting = "fallback=/ORDERS";
+        ReadOnlySpan<char> orders = setting.AsSpan(start: 9, length: 7);
         ReadOnlySpan<char> health = "/HEALTH";
-        ReadOnlySpan<char> missing = "/unknown";
 
-        Check(limits, orders, health, expectedFound: true, expectedLimit: 120, context: "основной маршрут в другом регистре");
-        Check(limits, missing, orders, expectedFound: true, expectedLimit: 120, context: "найден только резервный маршрут");
-        Check(limits, health, orders, expectedFound: true, expectedLimit: 0, context: "найден основной маршрут с нулевым лимитом");
-        var caseSensitive = new Dictionary<string, int>(comparer: StringComparer.Ordinal)
-        {
-            ["/orders"] = 120
-        };
-        Check(caseSensitive, orders, ReadOnlySpan<char>.Empty,
-            expectedFound: false, expectedLimit: 0, context: "словарь с учётом регистра и пустой резервный ключ");
+        Check(limits, "/HEALTH", orders, expectedFound: true, expectedLimit: 0,
+            context: "найден основной маршрут с нулевым лимитом");
+        Check(limits, "/unknown", orders, expectedFound: true, expectedLimit: 120,
+            context: "найден только запасной маршрут из среза в другом регистре");
+        Check(limits, "/unknown", health, expectedFound: true, expectedLimit: 0,
+            context: "найден запасной маршрут с нулевым лимитом");
 
-        var empty = new Dictionary<string, int>(comparer: StringComparer.OrdinalIgnoreCase);
-        Check(empty, orders, health, expectedFound: false, expectedLimit: 0, context: "пустой словарь");
+        Check(limits, "/unknown", ReadOnlySpan<char>.Empty, expectedFound: false, expectedLimit: 0,
+            context: "оба маршрута отсутствуют, запасной ключ пуст");
+
+        var method = typeof(Program).GetMethod(nameof(TryReadLimit),
+            BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        var parameters = method?.GetParameters();
+        Assert(parameters is { Length: 4 } &&
+               parameters[1].ParameterType == typeof(string) &&
+               parameters[2].ParameterType.IsGenericParameter,
+            "В сигнатуре TryReadLimit ожидается string для route и обобщённый тип для fallback.");
 
         Console.WriteLine("Все проверки пройдены");
     }
 
     static void Check(
-        Dictionary<string, int> limits, ReadOnlySpan<char> route, ReadOnlySpan<char> fallback,
+        Dictionary<string, int> limits, string route, ReadOnlySpan<char> fallback,
         bool expectedFound, int expectedLimit, string context)
     {
         bool found = TryReadLimit(limits, route, fallback, out int limit);
         Assert(found == expectedFound && limit == expectedLimit,
-            $"{context}. Ожидалось ({expectedFound}, {expectedLimit}), получено ({found}, {limit}).");
+            $"Неверный результат для случая «{context}». Ожидалось ({expectedFound}, {expectedLimit}), получено ({found}, {limit}).");
     }
 
     static void Assert(bool condition, string failureMessage)
@@ -189,16 +194,16 @@ public static class Program
 {: #practice-program }
 
 <script type="text/plain" id="practice-wrong-body">
-return limits.GetAlternateLookup<TAlternateKey>().TryGetValue(route, out limit);
+return limits.TryGetValue(route, out limit);
 </script>
 
-<details><summary>Подсказка</summary><p>Выбирай, переходить ли к резервному ключу, по значению <code>bool</code> от первого поиска.</p></details>
+<details><summary>Подсказка</summary><p>Выбирай, переходить ли к запасному ключу, по значению <code>bool</code> от первого поиска.</p></details>
 
 <section aria-labelledby="lesson-self-check" markdown="1">
 
 ## Проверь себя после задания {#lesson-self-check}
 
-- В [программе из примера](#snippet-full-program) какого типа ключи хранятся в словаре и какого типа аргумент `key` у `lookup.TryGetValue`, когда `TryReadRoute` вызывается со срезом `route`?
-- Основной маршрут найден с лимитом `0`, резервный — с лимитом `120`. Какие `bool` и `limit` вернёт `TryReadLimit`, если считать первый поиск успешным по условию `limit != 0`?
+- Какой тип выводит компилятор для `TFallbackKey` в вызове `TryReadLimit` из метода `Check`? Почему этот вызов требует `allows ref struct`?
+- Основной маршрут найден с лимитом `0`, запасной — с лимитом `120`. Какие значения `bool` и `limit` вернёт `TryReadLimit`, если переходить к запасному поиску при `limit == 0`?
 
 </section>

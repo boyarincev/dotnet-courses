@@ -95,7 +95,7 @@ sending -----------------> byte[100_000]
 - При `keepForRetry = false` обработка идёт без сохранения буферов для повтора. Верни пустой `Pending`.
 - При `keepForRetry = true` положи в `Pending` исходные массивы в порядке входа. Проверь, что результат сохраняет именно ссылки на эти массивы.
 
-Для входных буферов длиной 100 000 и 4 байта сравни, сколько байтов обработано и сколько доступно через результат.
+Таблица показывает ожидаемые результаты для двух входных буферов длиной 100 000 и 4 байта. После проверок программа выведет фактические значения.
 
 | Режим | `TotalBytes` | Массивов в `Pending` | Байт данных в `Pending` |
 | --- | ---: | ---: | ---: |
@@ -169,6 +169,8 @@ public static class Program
             $"Получены пары ({emptyTemporary.TotalBytes}, {emptyTemporary.Pending.Count}) без повторной отправки " +
             $"и ({emptyRetry.TotalBytes}, {emptyRetry.Pending.Count}) с повторной отправкой.");
 
+        PrintResult("Немедленная отправка", temporary);
+        PrintResult("Сохранение для повтора", retry);
         Console.WriteLine("Все проверки пройдены");
 
         IEnumerable<byte[]> EnumeratePayloads()
@@ -177,6 +179,13 @@ public static class Program
             yield return large;
             yield return small;
         }
+    }
+
+    private static void PrintResult(string mode, (long TotalBytes, IReadOnlyList<byte[]> Pending) result)
+    {
+        long pendingBytes = System.Linq.Enumerable.Sum(result.Pending, payload => (long)payload.Length);
+        Console.WriteLine($"{mode} — обработано {result.TotalBytes} байт. " +
+            $"В Pending массивов — {result.Pending.Count}, байт данных — {pendingBytes}.");
     }
 
     private static void Assert(bool condition, string failureMessage)
@@ -192,15 +201,19 @@ public static class Program
 return (System.Linq.Enumerable.Sum(payloads, payload => (long)payload.Length), Array.Empty<byte[]>());
 </script>
 
-После проверки сравни показатели обоих режимов из таблицы. Последний столбец относится к данным в массивах, на которые ссылается `Pending`. `Allocated` из предыдущего урока относится ко всем управляемым выделениям за вызов. Если вызывающий код хранит буфер отдельно, он по-прежнему доступен через эту ссылку.
+После прохождения `Assert` найди в выводе строки «Немедленная отправка» и «Сохранение для повтора». Сверь каждую строку с таблицей. В обоих режимах обработано 100 004 байта. Проверь, в каком из них эти байты доступны через `Pending`.
+
+Для этого сравнения достаточно обычного запуска программы. Число байтов данных в `Pending` получается из длин массивов в результате. `Allocated` в BenchmarkDotNet из предыдущего урока показывает объём управляемых выделений за вызов. Если вызывающий код сохранил свою ссылку на буфер, он всё ещё может получить этот буфер через неё.
 
 ### Проверь поколение большого буфера
 
-После зачёта `Assert` сделай эту проверку в локальной копии `Program.cs` на CoreCLR. В `Main` добавь два вывода через `GC.GetGeneration(object obj)`. Сначала узнай поколение `large` сразу после создания массива, затем прочитай поколение того же объекта через `retry.Pending[0]` после проверки ссылок. [Перегрузка `GC.GetGeneration(object)`](https://learn.microsoft.com/en-us/dotnet/api/system.gc.getgeneration?view=net-10.0#system-gc-getgeneration(system-object))
+После зачёта задания добавь в `Main` два вывода через `GC.GetGeneration(object obj)`. Вызови метод для `large` сразу после создания массива и для `retry.Pending[0]` после проверки ссылок. В обоих местах ты читаешь поколение одного и того же объекта. [Перегрузка `GC.GetGeneration(object)`](https://learn.microsoft.com/en-us/dotnet/api/system.gc.getgeneration?view=net-10.0#system-gc-getgeneration(system-object))
 
-При пороге LOH по умолчанию оба вызова вернут `2`. По одному числу `2` нельзя определить, на LOH ли объект. Небольшие объекты тоже могут попасть в поколение 2 после сборок. В нашем случае размещение на LOH следует из размера массива. [Поколения и LOH](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap#how-an-object-ends-up-on-the-loh)
+Эти вызовы можно запустить в браузерном редакторе. Там код работает на Mono/WebAssembly, и номер поколения показывает, где находится объект с точки зрения сборщика Mono. Чтобы проверить поведение CoreCLR, внеси те же правки в локальную копию `Program.cs` и запусти `dotnet run` в каталоге `PayloadLifetimeLab`. [Как Mono определяет поколение](https://github.com/dotnet/runtime/blob/v10.0.0/src/mono/mono/metadata/sgen-mono.c#L2286-L2292)
 
-Когда последний путь к массиву от корней исчезнет, какая сборка сможет его освободить? Если такая сборка войдёт в замер BenchmarkDotNet, затронет ли она оба счётчика `Gen0` и `Gen1`?
+На CoreCLR при пороге LOH по умолчанию оба вызова вернут `2`. По одному числу `2` нельзя определить, на LOH ли объект. Небольшие объекты тоже могут попасть в поколение 2 после сборок. В нашем случае размещение на LOH следует из размера массива. [Поколения и LOH](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap#how-an-object-ends-up-on-the-loh)
+
+Когда последний путь к массиву от корней исчезнет, какая сборка сможет его освободить? Как это отразилось бы на счётчиках `Gen0` и `Gen1`, если бы такая сборка произошла в замере из прошлого урока?
 
 <section aria-labelledby="lesson-self-check" markdown="1">
 

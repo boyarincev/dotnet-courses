@@ -1,9 +1,10 @@
-# Сценарий первого урока по системному дизайну
+# Сценарии уроков по системному дизайну
 
-Сценарий хранится в `001-notification-requirements.ink`. После изменения скомпилируй его из корня репозитория.
+Исходники хранятся в файлах `.ink`. После изменения скомпилируй нужный сценарий из корня репозитория.
 
 ```text
 npx --yes --package=inkjs@2.4.0 inkjs-compiler -o assets/data/system-design-notifications.json _system_design/001-notification-requirements.ink
+npx --yes --package=inkjs@2.4.0 inkjs-compiler -o assets/data/system-design-notification-load.json _system_design/002-notification-peak-load.ink
 ```
 
 Подними `data-scenario-version` в Markdown урока, если изменились порядок или состав вариантов. Прогресс содержит последовательность индексов, которую браузер заново проигрывает при открытии страницы.

@@ -67,6 +67,10 @@
   border-radius: 1rem;
 }
 
+.sd-course-card + .sd-course-card {
+  margin-block-start: 0.75rem;
+}
+
 .sd-course-card:hover {
   color: var(--ink);
   border-color: var(--primary);
@@ -281,6 +285,43 @@
   border-radius: 0.65rem;
   font: inherit;
   resize: vertical;
+}
+
+.sd-load-check {
+  display: grid;
+  gap: 0.85rem;
+  margin-block: 1rem;
+}
+
+.sd-load-check [data-sd-number] {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.sd-load-check label {
+  font-weight: 650;
+}
+
+.sd-load-check input {
+  box-sizing: border-box;
+  width: min(100%, 12rem);
+  min-height: 2.75rem;
+  padding: 0.5rem 0.7rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  font: inherit;
+}
+
+.sd-load-check [data-sd-check-result],
+.sd-load-check [data-sd-check-summary] {
+  margin: 0;
+  color: var(--muted);
+}
+
+.sd-load-check .sd-button {
+  justify-self: start;
 }
 
 @media (max-width: 34rem) {

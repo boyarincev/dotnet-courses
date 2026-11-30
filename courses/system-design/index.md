@@ -21,12 +21,16 @@ permalink: /courses/system-design/
       <strong class="sd-card-title">Уведомления об оплате заказа: требования и границы системы</strong>
       <span class="sd-card-copy">Выбери, что спросить у интервьюера, собери измеримую цель и пересмотри её после изменения условий.</span>
     </a>
+    <a class="sd-course-card" href="{{ '/courses/system-design/lessons/002-notification-peak-load/' | relative_url }}">
+      <span class="sd-card-number">Урок 2 · до 30 минут</span>
+      <strong class="sd-card-title">Уведомления об оплате заказа: пиковая нагрузка и очередь</strong>
+      <span class="sd-card-copy">Посчитай очередь и опоздания при пиковом потоке, затем проверь цель из первого урока.</span>
+    </a>
   </section>
 
   <section class="sd-lesson-copy" aria-labelledby="system-design-program">
     <h2 id="system-design-program">Следующие темы</h2>
-    <ol start="2">
-      <li>Оценить пиковую нагрузку и объём данных.</li>
+    <ol start="3">
       <li>Определить API и модель хранения.</li>
       <li>Найти первое узкое место и сравнить варианты масштабирования.</li>
       <li>Разобрать очередь, повторы и идемпотентность.</li>

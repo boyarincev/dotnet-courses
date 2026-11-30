@@ -36,7 +36,7 @@ layout: default
 {% assign local_compiler = 'browser-compiler-' | append: compiler_profile %}
 {% assign compiler_directory = site.data.build.browser_compilers[compiler_profile] | default: local_compiler %}
 <section class="lesson-browser" id="browser-runner">
-  <h2>Практика: настоящий C# в браузере</h2>
+  <h2>Практика: исполняемый C# в браузере</h2>
   <p><strong>C# {% if page.browser_runtime == '9' %}13{% elsif page.browser_runtime == '10' %}14{% elsif page.browser_runtime == '11' %}15{% else %}неизвестная версия{% endif %} / .NET {{ page.browser_runtime }}</strong> · Roslyn + WebAssembly. Базовая подсветка и подсказки CodeMirror.</p>
   <div id="lesson-editor-workspace" role="region" aria-label="Редактор C# и консоль">
     <div class="lesson-practice-status">

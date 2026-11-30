@@ -13,9 +13,9 @@ browser_start_snippet: retry-queue
 
 ## Зачем это нужно
 
-Сервис формирует отчёты и отправляет их в виде массивов байтов. При немедленной отправке буфер нужен только на время обработки. Если отчёт придётся отправить повторно, буфер сохраняется в очереди. Чтобы понять, почему память остаётся занятой после обработки, нужно найти ссылки, по которым код ещё может получить буфер.
+Сервис отправляет отчёты в виде массивов байтов. Отправитель забирает буфер из очереди. Очередь уже может быть пуста, а отправитель ещё использует буфер. При ошибке отправки сервис сохраняет буфер до новой попытки. После успеха нужно проследить, какие ссылки на него остались.
 
-В [предыдущем уроке]({{ '/courses/memory/lessons/002-benchmarkdotnet-memory-diagnoser/' | relative_url }}#lesson-task) мы измеряли, сколько управляемой памяти выделено за вызов. Здесь проследим, какие массивы остаются доступны после вызова. Если большой буфер больше никому не нужен, его сможет освободить только сборка определённого поколения. Разберём, как поколение связано с размером буфера.
+В [предыдущем уроке]({{ '/courses/memory/lessons/002-benchmarkdotnet-memory-diagnoser/' | relative_url }}#lesson-task) мы измеряли, сколько управляемой памяти выделено за вызов. Здесь научишься находить цепочку ссылок, по которой буфер остаётся доступен после обработки. В CoreCLR крупные массивы попадают в кучу крупных объектов (LOH). GC проверяет эту область только при сборке поколения 2. Когда последний путь к большому массиву исчезнет, освободить его сможет именно такая сборка. [Как CoreCLR собирает LOH](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap#how-an-object-ends-up-on-the-loh)
 
 ## Что удерживает объект
 
@@ -74,7 +74,7 @@ Queue after dequeue: 0, sending bytes: 100000
 ~~~
 {: #output-retry-queue }
 
-Связи в программе до и после `Dequeue`.
+Схема показывает, как меняются ссылки при успешной отправке. Предположим, другие части сервиса этот буфер не сохраняют.
 
 ~~~text
 После Enqueue
@@ -83,9 +83,15 @@ retryQueue --> очередь --> byte[100_000]
 После Dequeue, пока sending нужен для отправки
 retryQueue --> пустая очередь
 sending -----------------> byte[100_000]
+
+После успешной отправки, когда отправитель перестал использовать буфер
+retryQueue --> пустая очередь
+               byte[100_000] (пути от корней GC больше нет)
 ~~~
 
-Очередь уже пуста, а через `sending` код всё ещё читает длину буфера. У `byte[]` число элементов в `Length` совпадает с числом байтов данных. Браузерный пример показывает состояние очереди и длину массива. Порог LOH и поколения выше относятся к CoreCLR. [Свойство `Array.Length`](https://learn.microsoft.com/en-us/dotnet/api/system.array.length?view=net-10.0#definition)
+В выводе примера очередь уже пуста, а через `sending` код всё ещё читает длину буфера. У `byte[]` число элементов в `Length` совпадает с числом байтов данных. Браузерный пример показывает состояние очереди и длину массива. Порог LOH и поколения выше относятся к CoreCLR. [Свойство `Array.Length`](https://learn.microsoft.com/en-us/dotnet/api/system.array.length?view=net-10.0#definition)
+
+Если отправка успешна и `sending` был последним путём к буферу, массив становится недостижимым, когда отправитель перестаёт использовать ссылку. При стандартном пороге LOH в CoreCLR память этого массива сможет освободить сборка поколения 2. Если буфер нужен для повтора, сервис сохраняет ссылку для следующей попытки. В задании эту роль выполняет статическое поле.
 
 ## Напиши код сам · ALLOC-TASK-003 {#lesson-task}
 
@@ -95,7 +101,9 @@ sending -----------------> byte[100_000]
 - При `keepForRetry = false` обработка идёт без сохранения буферов для повтора. Верни пустой `Pending`.
 - При `keepForRetry = true` положи в `Pending` исходные массивы в порядке входа. Проверь, что результат сохраняет именно ссылки на эти массивы.
 
-Таблица показывает ожидаемые результаты для двух входных буферов длиной 100 000 и 4 байта. После проверок программа выведет фактические значения.
+В заготовке `ProcessAndSave` создаёт входные буферы, вызывает твой метод и сохраняет `Pending` в статическом поле `s_pending`. Сам `ProcessAndSave` возвращает только `TotalBytes`. `Main` читает статическое поле после завершения этого вызова.
+
+Таблица показывает ожидаемые числа для буферов длиной 100 000 и 4 байта. В последнем столбце — сумма длин массивов, доступных через статическое поле.
 
 | Режим | `TotalBytes` | Массивов в `Pending` | Байт данных в `Pending` |
 | --- | ---: | ---: | ---: |
@@ -111,9 +119,12 @@ sending -----------------> byte[100_000]
 ~~~csharp
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public static class Program
 {
+    private static IReadOnlyList<byte[]> s_pending = Array.Empty<byte[]>();
+
     // BEGIN ALLOC-TASK-003
     static (long TotalBytes, IReadOnlyList<byte[]> Pending) ProcessPayloads(
         IEnumerable<byte[]> payloads, bool keepForRetry)
@@ -130,31 +141,14 @@ public static class Program
 
     public static void Main()
     {
-        byte[] small = new byte[4];
-        byte[] large = new byte[100_000];
-        const long expectedBytes = 100_004;
-        int enumerations = 0;
+        long temporaryBytes = ProcessAndSave(keepForRetry: false);
+        var temporary = ReadReport(temporaryBytes);
 
-        var temporary = ProcessPayloads(EnumeratePayloads(), keepForRetry: false);
-        Assert(temporary.TotalBytes == expectedBytes && temporary.Pending.Count == 0 && enumerations == 1,
-            $"Без повтора ожидалось: {expectedBytes} байт, 0 элементов в Pending, 1 перечисление. " +
-            $"Получено: {temporary.TotalBytes} байт, {temporary.Pending.Count} элементов, {enumerations} перечислений.");
+        long retryBytes = ProcessAndSave(keepForRetry: true);
+        var retry = ReadReport(retryBytes);
 
-        enumerations = 0;
-
-        var retry = ProcessPayloads(EnumeratePayloads(), keepForRetry: true);
-        Assert(retry.TotalBytes == expectedBytes && retry.Pending.Count == 2 && enumerations == 1,
-            $"С повтором ожидалось: {expectedBytes} байт, 2 элемента в Pending, 1 перечисление. " +
-            $"Получено: {retry.TotalBytes} байт, {retry.Pending.Count} элементов, {enumerations} перечислений.");
-
-        bool firstMatches = ReferenceEquals(retry.Pending[0], large);
-        bool secondMatches = ReferenceEquals(retry.Pending[1], small);
-        Assert(firstMatches && secondMatches,
-            $"Ожидались исходные ссылки в порядке входа. " +
-            $"Совпадение на первой позиции: {firstMatches}, на второй: {secondMatches}.");
-
-        // Повторяем ссылку, чтобы проверить большую сумму без выделения новых буферов.
-        var repeated = System.Linq.Enumerable.Repeat(large, 21_475);
+        // Повторяем ссылку, чтобы проверить большую сумму без выделения 21 475 буферов.
+        var repeated = Enumerable.Repeat(new byte[100_000], 21_475);
         var largeTotal = ProcessPayloads(repeated, keepForRetry: false);
         Assert(largeTotal.TotalBytes == 2_147_500_000L && largeTotal.Pending.Count == 0,
             $"Ожидалось 2147500000 байт и пустой Pending. " +
@@ -171,7 +165,38 @@ public static class Program
 
         PrintResult("Немедленная отправка", temporary);
         PrintResult("Сохранение для повтора", retry);
+
+        // После отправки сервис перестаёт хранить буферы для повтора.
+        s_pending = Array.Empty<byte[]>();
         Console.WriteLine("Все проверки пройдены");
+    }
+
+    private static long ProcessAndSave(bool keepForRetry)
+    {
+        byte[] large = new byte[100_000];
+        byte[] small = new byte[4];
+        const long expectedBytes = 100_004;
+        int expectedCount = keepForRetry ? 2 : 0;
+        int enumerations = 0;
+
+        var result = ProcessPayloads(EnumeratePayloads(), keepForRetry);
+        Assert(result.TotalBytes == expectedBytes && result.Pending.Count == expectedCount
+            && enumerations == 1,
+            $"При keepForRetry = {keepForRetry} ожидалось {expectedBytes} байт, " +
+            $"{expectedCount} элементов в Pending и 1 перечисление. " +
+            $"Получено {result.TotalBytes} байт, {result.Pending.Count} элементов и {enumerations} перечислений.");
+
+        if (keepForRetry)
+        {
+            bool firstMatches = ReferenceEquals(result.Pending[0], large);
+            bool secondMatches = ReferenceEquals(result.Pending[1], small);
+            Assert(firstMatches && secondMatches,
+                $"Ожидались исходные ссылки в порядке входа. " +
+                $"Совпадение на первой позиции: {firstMatches}, на второй: {secondMatches}.");
+        }
+
+        s_pending = result.Pending;
+        return result.TotalBytes;
 
         IEnumerable<byte[]> EnumeratePayloads()
         {
@@ -181,11 +206,15 @@ public static class Program
         }
     }
 
-    private static void PrintResult(string mode, (long TotalBytes, IReadOnlyList<byte[]> Pending) result)
+    private static (long TotalBytes, int PendingCount, long PendingBytes) ReadReport(long totalBytes)
     {
-        long pendingBytes = System.Linq.Enumerable.Sum(result.Pending, payload => (long)payload.Length);
-        Console.WriteLine($"{mode} — обработано {result.TotalBytes} байт. " +
-            $"В Pending массивов — {result.Pending.Count}, байт данных — {pendingBytes}.");
+        return (totalBytes, s_pending.Count, s_pending.Sum(payload => (long)payload.Length));
+    }
+
+    private static void PrintResult(string mode, (long TotalBytes, int PendingCount, long PendingBytes) report)
+    {
+        Console.WriteLine($"{mode} — обработано {report.TotalBytes} байт. " +
+            $"В Pending массивов — {report.PendingCount}, байт данных — {report.PendingBytes}.");
     }
 
     private static void Assert(bool condition, string failureMessage)
@@ -203,26 +232,32 @@ return (System.Linq.Enumerable.Sum(payloads, payload => (long)payload.Length), A
 
 После прохождения `Assert` найди в выводе строки «Немедленная отправка» и «Сохранение для повтора». Сверь каждую строку с таблицей. В обоих режимах обработано 100 004 байта. Проверь, в каком из них эти байты доступны через `Pending`.
 
-Для этого сравнения достаточно обычного запуска программы. Число байтов данных в `Pending` получается из длин массивов в результате. `Allocated` в BenchmarkDotNet из предыдущего урока показывает объём управляемых выделений за вызов. Если вызывающий код сохранил свою ссылку на буфер, он всё ещё может получить этот буфер через неё.
+Локальные ссылки `large` и `small` нужны внутри `ProcessAndSave`, чтобы проверить через `ReferenceEquals`, какие объекты вернул метод. Когда этот вызов завершился, `Main` получил только число. За буферами он обращается к `s_pending`. В режиме повтора статическое поле удерживает исходные массивы до очистки, как хранилище для следующей попытки отправки.
+
+~~~text
+Без повтора     s_pending --> пустая коллекция
+С повтором      s_pending --> коллекция Pending --> byte[100_000]
+                                                 --> byte[4]
+~~~
+
+Для этого сравнения достаточно обычного запуска программы. Число байтов данных в `Pending` получается из длин массивов, доступных через статическое поле. `Allocated` в BenchmarkDotNet из предыдущего урока показывает объём управляемых выделений за вызов.
 
 ### Проверь поколение большого буфера
 
-После зачёта задания добавь в `Main` два вывода через `GC.GetGeneration(object obj)`. Вызови метод для `large` сразу после создания массива и для `retry.Pending[0]` после проверки ссылок. В обоих местах ты читаешь поколение одного и того же объекта. [Перегрузка `GC.GetGeneration(object)`](https://learn.microsoft.com/en-us/dotnet/api/system.gc.getgeneration?view=net-10.0#system-gc-getgeneration(system-object))
+После зачёта задания вернись к [примеру с `Dequeue`](#snippet-retry-queue). В `Main` сразу после `Dequeue` добавь `Console.WriteLine(GC.GetGeneration(sending));`. Так можно узнать поколение большого массива, пока отправитель ещё использует ссылку на него. [Перегрузка `GC.GetGeneration(object)`](https://learn.microsoft.com/en-us/dotnet/api/system.gc.getgeneration?view=net-10.0#system-gc-getgeneration(system-object))
 
-**В браузере** оба вызова вернут `1`. Редактор работает на Mono/WebAssembly. Mono сразу размещает этот большой массив вне области молодых объектов. Для объектов вне этой области `GC.GetGeneration` возвращает `1`. [Выделение крупных объектов в Mono](https://github.com/dotnet/runtime/blob/v10.0.13/src/mono/mono/sgen/sgen-alloc.c#L183-L188) · [Как Mono определяет поколение](https://github.com/dotnet/runtime/blob/v10.0.13/src/mono/mono/metadata/sgen-mono.c#L2286-L2292)
+**В браузере** вызов вернёт `1`. Редактор работает на Mono/WebAssembly. Mono сразу размещает этот большой массив вне области молодых объектов. Для объектов вне этой области `GC.GetGeneration` возвращает `1`. [Выделение крупных объектов в Mono](https://github.com/dotnet/runtime/blob/v10.0.13/src/mono/mono/sgen/sgen-alloc.c#L183-L188) · [Как Mono определяет поколение](https://github.com/dotnet/runtime/blob/v10.0.13/src/mono/mono/metadata/sgen-mono.c#L2286-L2292)
 
-**На CoreCLR** внеси те же правки в локальную копию `Program.cs` и запусти `dotnet run` в каталоге `PayloadLifetimeLab`. При пороге LOH по умолчанию оба вызова вернут `2`. В этом примере размещение на LOH следует из размера массива. Небольшие объекты тоже могут попасть в поколение 2 после сборок. [Поколения и LOH](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap#how-an-object-ends-up-on-the-loh)
+**На CoreCLR** внеси те же правки в локальную копию `Program.cs` и запусти `dotnet run` в каталоге `PayloadLifetimeLab`. При пороге LOH по умолчанию вызов вернёт `2`. В этом примере размещение на LOH следует из размера массива. Небольшие объекты тоже могут попасть в поколение 2 после сборок. [Поколения и LOH](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap#how-an-object-ends-up-on-the-loh)
 
 Если переход между поколениями в CoreCLR пока незнаком, см. [что происходит с объектами, которые пережили сборку](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals#survival-and-promotions).
-
-Когда последний путь к массиву от корней исчезнет, какая сборка CoreCLR сможет его освободить? Как это отразилось бы на счётчиках `Gen0` и `Gen1`, если бы такая сборка произошла в замере из прошлого урока?
 
 <section aria-labelledby="lesson-self-check" markdown="1">
 
 ## Проверь себя после задания {#lesson-self-check}
 
-- Какой путь к массиву остаётся после `Dequeue` в [примере](#snippet-retry-queue)?
-- `ProcessPayloads` вернул пустой `Pending`. Что удерживает большой массив, если вызывающий код всё ещё использует `large`?
+- После `ProcessAndSave` в [задании](#practice-program) фоновый отправитель взял буфер из `s_pending` в локальную переменную и продолжает его использовать. Какой путь к массиву останется после очистки `s_pending`?
+- Отправитель закончил работу с этим буфером `new byte[100_000]`. Других путей к массиву от корней GC больше нет. Почему сборки поколения 0 в CoreCLR недостаточно для его освобождения при стандартном пороге LOH?
 
 </section>
 

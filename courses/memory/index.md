@@ -32,5 +32,5 @@ permalink: /courses/memory/
 {% endcapture %}
 {% include course-lessons.html lessons=site.memory_lessons questions=site.data.memory_questions course="memory" quiz="/courses/memory/quiz/" related="/courses/csharp-dotnet-9-11/" related_label="Связанный курс: новинки .NET" overview=course_overview %}
 <h2>Что будет дальше</h2>
-<p>Дальше разберём Span и ReadOnlySpan, а затем пройдём девять занятий по readonly.</p>
+<p>Дальше разберём значимые и ссылочные типы на примере черновика заказа. Затем перейдём к Span и ReadOnlySpan. Позже пройдём девять занятий по readonly.</p>
 {% include course-backup.html lessons=site.memory_lessons %}

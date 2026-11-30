@@ -232,4 +232,4 @@ return (System.Linq.Enumerable.Sum(payloads, payload => (long)payload.Length), A
 
 **Связь с курсом C#/.NET.** В [уроке об `AggregateBy`]({{ '/courses/csharp-dotnet-9-11/lessons/002-aggregateby-null-conditional-assignment/' | relative_url }}) мы тоже выбирали, какие данные сохранять для итогового отчёта.
 
-**Следующий урок** — `Span<T>` и срезы массивов.
+**Следующий урок** — значимые и ссылочные типы на примере черновика заказа.

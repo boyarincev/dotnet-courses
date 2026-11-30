@@ -209,11 +209,13 @@ return (System.Linq.Enumerable.Sum(payloads, payload => (long)payload.Length), A
 
 После зачёта задания добавь в `Main` два вывода через `GC.GetGeneration(object obj)`. Вызови метод для `large` сразу после создания массива и для `retry.Pending[0]` после проверки ссылок. В обоих местах ты читаешь поколение одного и того же объекта. [Перегрузка `GC.GetGeneration(object)`](https://learn.microsoft.com/en-us/dotnet/api/system.gc.getgeneration?view=net-10.0#system-gc-getgeneration(system-object))
 
-Эти вызовы можно запустить в браузерном редакторе. Там код работает на Mono/WebAssembly, и номер поколения показывает, где находится объект с точки зрения сборщика Mono. Чтобы проверить поведение CoreCLR, внеси те же правки в локальную копию `Program.cs` и запусти `dotnet run` в каталоге `PayloadLifetimeLab`. [Как Mono определяет поколение](https://github.com/dotnet/runtime/blob/v10.0.0/src/mono/mono/metadata/sgen-mono.c#L2286-L2292)
+**В браузере** оба вызова вернут `1`. Редактор работает на Mono/WebAssembly. Mono сразу размещает этот большой массив вне области молодых объектов. Для объектов вне этой области `GC.GetGeneration` возвращает `1`. [Выделение крупных объектов в Mono](https://github.com/dotnet/runtime/blob/v10.0.13/src/mono/mono/sgen/sgen-alloc.c#L183-L188) · [Как Mono определяет поколение](https://github.com/dotnet/runtime/blob/v10.0.13/src/mono/mono/metadata/sgen-mono.c#L2286-L2292)
 
-На CoreCLR при пороге LOH по умолчанию оба вызова вернут `2`. По одному числу `2` нельзя определить, на LOH ли объект. Небольшие объекты тоже могут попасть в поколение 2 после сборок. В нашем случае размещение на LOH следует из размера массива. [Поколения и LOH](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap#how-an-object-ends-up-on-the-loh)
+**На CoreCLR** внеси те же правки в локальную копию `Program.cs` и запусти `dotnet run` в каталоге `PayloadLifetimeLab`. При пороге LOH по умолчанию оба вызова вернут `2`. В этом примере размещение на LOH следует из размера массива. Небольшие объекты тоже могут попасть в поколение 2 после сборок. [Поколения и LOH](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap#how-an-object-ends-up-on-the-loh)
 
-Когда последний путь к массиву от корней исчезнет, какая сборка сможет его освободить? Как это отразилось бы на счётчиках `Gen0` и `Gen1`, если бы такая сборка произошла в замере из прошлого урока?
+Если переход между поколениями в CoreCLR пока незнаком, см. [что происходит с объектами, которые пережили сборку](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals#survival-and-promotions).
+
+Когда последний путь к массиву от корней исчезнет, какая сборка CoreCLR сможет его освободить? Как это отразилось бы на счётчиках `Gen0` и `Gen1`, если бы такая сборка произошла в замере из прошлого урока?
 
 <section aria-labelledby="lesson-self-check" markdown="1">
 

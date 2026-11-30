@@ -354,3 +354,5 @@ return Array.Empty<(string, int, long)>();
 Microsoft Learn: [присваивание через `?.` в C# 14](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14#null-conditional-assignment).
 
 *Примеры этого урока проверяются на .NET 10 при сборке сайта; браузерный компилятор использует C# 14 и .NET 10.*
+
+В [уроке №7]({{ '/courses/csharp-dotnet-9-11/lessons/007-json-settings-field-strict/' | relative_url }}) разбираем, как сеттер обрабатывает присвоенное значение и сохраняет его через `field`.

@@ -489,3 +489,61 @@
     пришло несколько запросов? Какой результат подсчёта нужен до соединения?
   answer: |-
     Прямое соединение даст для маршрута по одной строке на каждый его запрос. Перед соединением нужна одна пара на маршрут, встретившийся в журнале, с общим числом его запросов. Такие пары возвращает CountBy.
+
+- id: CS14-FLD-01
+  lesson_number: 7
+  topic: CS14-FIELD
+  tag: 'C# 14 · field'
+  type: прогноз результата
+  available_from: '2026-11-30'
+  prompt: |-
+    Рассмотри объявление свойства.
+    public string Name { get; set => field = value.Trim(); } = " initial ";
+    Какое значение вернёт Name сразу после создания объекта и какое после Name = " updated "?
+  answer: |-
+    Сразу после создания получится " initial " с пробелами: инициализатор записывает значение в поле напрямую. После присваивания получится "updated": сеттер обрежет пробелы и запишет результат в field.
+- id: CS14-FLD-02
+  lesson_number: 7
+  topic: CS14-FIELD
+  tag: 'C# 14 · field'
+  type: анализ кода
+  available_from: '2026-11-30'
+  prompt: >-
+    В сеттере свойства Name вместо field = value.Trim() написали Name = value.Trim().
+    Что произойдёт при присваивании Name = " api "?
+  answer: |-
+    Присваивание Name внутри сеттера повторно вызовет тот же сеттер. Получится бесконечная рекурсия. Чтобы записать значение в сгенерированное компилятором поле, присвой его через field.
+- id: N10-JS-01
+  lesson_number: 7
+  topic: NET10-JSON-STRICT
+  tag: '.NET 10 · JsonSerializerOptions.Strict'
+  type: прогноз результата
+  available_from: '2026-11-30'
+  prompt: >-
+    В классе настроек есть публичное свойство Queue с сеттером, а свойства Qeue нет.
+    Что произойдёт при чтении {"Queue":"jobs","Qeue":"events"} с настройками по умолчанию и с JsonSerializerOptions.Strict?
+  answer: |-
+    С настройками по умолчанию Queue получит значение "jobs", а десериализатор проигнорирует Qeue. Со Strict неизвестное свойство Qeue вызовет JsonException.
+- id: N10-JS-02
+  lesson_number: 7
+  topic: NET10-JSON-STRICT
+  tag: '.NET 10 · JsonSerializerOptions.Strict'
+  type: понимание
+  available_from: '2026-11-30'
+  prompt: >-
+    Deserialize<QueueSettings>("null", JsonSerializerOptions.Strict) читает литерал JSON null. QueueSettings — класс.
+    Что вернёт этот вызов и что должен сделать метод, которому требуется объект настроек?
+  answer: |-
+    Десериализация вернёт null. Если метод должен возвращать объект, он сам проверяет результат. В задании такой вход нужно отклонить через JsonException.
+- id: N10-JS-03
+  lesson_number: 7
+  topic: NET10-JSON-STRICT
+  tag: '.NET 10 · JsonSerializerOptions.Strict'
+  type: проектирование проверки
+  available_from: '2026-11-30'
+  prompt: >-
+    Read должен читать настройки со Strict. Разработчик запретил неизвестные имена свойств,
+    но оставил разрешёнными повторы. Придумай JSON для класса с одним свойством Name,
+    на котором эта ошибка проявится. Укажи ожидаемое поведение.
+  answer: |-
+    Например, {"Name":"first","Name":"second"}. Оба имени свойств известны, поэтому запрет неизвестных имён пропустит вход. Корректный Read со Strict выбросит JsonException из-за повторного Name.

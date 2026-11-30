@@ -1,0 +1,309 @@
+.sd-course,
+.sd-lesson {
+  --sd-reading-width: 46rem;
+  --sd-accent: #087469;
+  --sd-accent-hover: #065c54;
+  --sd-on-accent: #fff;
+}
+
+.sd-hero {
+  background: var(--light);
+  background: linear-gradient(125deg, var(--light), var(--surface) 85%);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  padding: clamp(1.25rem, 4.5vw, 3rem);
+}
+
+.sd-hero > :last-child,
+.sd-course-card > :last-child {
+  margin-bottom: 0;
+}
+
+.sd-hero h1 {
+  font-size: clamp(2rem, 5.3vw, 3.75rem);
+  max-width: 18ch;
+  margin-block: 0.6rem 1rem;
+  text-wrap: balance;
+}
+
+.sd-kicker,
+.sd-lesson-meta,
+.sd-card-number,
+.sd-dialogue-status,
+.sd-speaker {
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.sd-kicker {
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.sd-lead {
+  color: var(--muted);
+  font-size: clamp(1rem, 2.4vw, 1.2rem);
+  max-width: 55ch;
+  margin: 0;
+}
+
+.sd-lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-block: 1rem 0;
+}
+
+.sd-course-card {
+  display: grid;
+  gap: 0.4rem;
+  max-width: var(--sd-reading-width);
+  padding: clamp(1rem, 3vw, 1.6rem);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+
+.sd-course-card:hover {
+  color: var(--ink);
+  border-color: var(--primary);
+  text-decoration: none;
+}
+
+.sd-card-title {
+  font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+  font-weight: 770;
+  line-height: 1.35;
+}
+
+.sd-course-card:hover .sd-card-title,
+.sd-lesson-nav a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.sd-card-copy {
+  color: var(--muted);
+}
+
+.sd-lesson-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  margin-block: 1rem;
+  font-size: 0.9rem;
+}
+
+.sd-lesson-copy {
+  max-width: var(--sd-reading-width);
+}
+
+.sd-play {
+  padding: clamp(0.9rem, 3vw, 1.7rem);
+  margin-block: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+}
+
+.sd-play h2,
+.sd-decision-review h2,
+.sd-decision-review h3 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sd-play > p {
+  max-width: 65ch;
+  color: var(--muted);
+  margin-block: 0.6rem 1.1rem;
+}
+
+.sd-dialogue {
+  min-width: 0;
+}
+
+.sd-dialogue-status {
+  margin-block: 0 0.5rem;
+}
+
+.sd-dialogue-log {
+  display: grid;
+  gap: 0.75rem;
+  max-height: min(26rem, 58vh);
+  overflow-y: auto;
+  padding: 0.9rem;
+  margin: 0;
+  list-style: none;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+}
+
+.sd-turn {
+  justify-self: start;
+  width: fit-content;
+  max-width: min(90%, 54ch);
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.25rem 0.8rem 0.8rem;
+}
+
+.sd-turn--player {
+  justify-self: end;
+  background: var(--light);
+  border-radius: 0.8rem 0.25rem 0.8rem 0.8rem;
+}
+
+.sd-turn p {
+  margin: 0;
+}
+
+.sd-choices {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.sd-choices legend {
+  margin-block-end: 0.5rem;
+  padding: 0;
+  font-weight: 730;
+}
+
+.sd-choice,
+.sd-button {
+  min-height: 2.75rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.sd-choice {
+  width: 100%;
+  color: var(--ink);
+  background: var(--surface);
+  text-align: start;
+}
+
+.sd-choice:hover {
+  background: var(--light);
+  border-color: var(--primary);
+}
+
+.sd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block-start: 1rem;
+}
+
+.sd-button {
+  display: inline-flex;
+  align-items: center;
+  background: var(--sd-accent);
+  color: var(--sd-on-accent);
+  border-color: var(--sd-accent);
+  text-align: center;
+}
+
+.sd-button:hover {
+  background: var(--sd-accent-hover);
+  border-color: var(--sd-accent-hover);
+  text-decoration: none;
+}
+
+.sd-button--secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+.sd-button--secondary:hover {
+  background: var(--light);
+  border-color: var(--primary);
+}
+
+.sd-choice:disabled,
+.sd-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.sd-decision-review {
+  margin-block-start: 1rem;
+  padding: 1rem;
+  background: var(--light);
+  border-radius: 0.75rem;
+}
+
+.sd-review-list {
+  margin-bottom: 0;
+  padding-inline-start: 1.3rem;
+}
+
+.sd-review-item + .sd-review-item {
+  margin-block-start: 0.5rem;
+}
+
+.sd-alert {
+  padding: 0.6rem 0.85rem;
+  color: var(--ink);
+  background: var(--light);
+  border-inline-start: 0.2rem solid var(--primary);
+}
+
+.sd-summary-input {
+  display: block;
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.7rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  font: inherit;
+  resize: vertical;
+}
+
+@media (max-width: 34rem) {
+  .sd-dialogue-log {
+    max-height: 50vh;
+    padding: 0.65rem;
+  }
+
+  .sd-turn {
+    max-width: 96%;
+  }
+
+  .sd-actions > .sd-button {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .sd-choice,
+  .sd-button,
+  .sd-turn,
+  .sd-decision-review {
+    border: 1px solid ButtonText;
+  }
+}

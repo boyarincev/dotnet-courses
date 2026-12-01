@@ -569,6 +569,7 @@ async function verifyBackup(browser, backup) {
             .find(lesson => lesson.number > 2));
         assert.ok(addedLesson, "The current catalog contains a lesson added after the copy");
         const deletedQuestionId = "BROWSER-SMOKE-RETIRED";
+        const removedCardId = "BROWSER-SMOKE-REMOVED-CARD";
         const deletedLesson = 100001;
         const { laterQuestions, deletedCard } = await page.evaluate(async ({ number, deletedId }) => {
             const engine = await window.DotnetQuizSRSReady;
@@ -607,6 +608,7 @@ async function verifyBackup(browser, backup) {
             progress: {
                 ...Object.fromEntries(Object.entries(backup.progress).filter(([id]) => !laterIds.has(id))),
                 [deletedQuestionId]: deletedCard,
+                [removedCardId]: null,
             },
             practice: {
                 completedLessons: [2, deletedLesson],
@@ -615,6 +617,11 @@ async function verifyBackup(browser, backup) {
                 verifiedSolutions: { 2: savedSolution, [deletedLesson]: "Решение удалённого урока" },
             },
         };
+        const id = Object.keys(backup.progress).find(questionId => !laterIds.has(questionId));
+        assert.ok(id);
+        await chooseBackup(page, { ...imported, progress: { ...imported.progress, [id]: null } });
+        await feedback.filter({ hasText: "Некорректная карточка FSRS." }).waitFor();
+        assert.deepEqual(await readDrafts(), oldValues, "A malformed current card must reject the import");
         await chooseBackup(page, {
             ...imported,
             practice: { ...imported.practice, editorDrafts: { [deletedLesson]: 42 } },
@@ -633,7 +640,7 @@ async function verifyBackup(browser, backup) {
         await assertBadge(badge, false);
         await page.evaluate(() => window.restoreTestSetItem());
         await confirmAction(page, importCourse, true);
-        await feedback.filter({ hasText: "Копия импортирована. Пропущено записей вне актуальной программы — 5." }).waitFor();
+        await feedback.filter({ hasText: "Копия импортирована. Пропущено записей вне актуальной программы — 6." }).waitFor();
         assert.deepEqual(await readDrafts(), ["Новый код", ...oldValues.slice(1)], "Import preserves unrelated data");
         assert.deepEqual(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [sourceMethod, sourceSolution]),
             ["Сохранённый метод", savedSolution]);
@@ -642,10 +649,10 @@ async function verifyBackup(browser, backup) {
         assert.ok(await page.evaluate(course => window.DotnetLearning.progress.get("lesson", course, 2), mainCourse));
         await assertBadge(badge, true);
         await assertBadge(lessonBadge(page, addedLesson.number), false);
-        const id = Object.keys(imported.progress).find(questionId => questionId !== deletedQuestionId);
-        assert.ok(id);
         assert.deepEqual(await readRecord(page, mainCourse, id), imported.progress[id]);
         assert.equal(await readRecord(page, mainCourse, deletedQuestionId) ?? null, null);
+        assert.equal(await readRecord(page, mainCourse, removedCardId) ?? null, null);
+        assert.equal(Object.hasOwn(exported.progress, removedCardId), false);
         const practiceKinds = ["compiler-draft", "practice-draft", "practice-verified", "progress:lesson"];
         const absentPractice = [deletedLesson, addedLesson.number].flatMap(number =>
             practiceKinds.map(kind => practiceKey(kind, mainCourse, number)));

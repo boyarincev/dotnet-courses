@@ -8,15 +8,6 @@
   prompt: "Что принципиально изменилось в params в C# 13?"
   answer: |-
     До C# 13 параметр params должен был иметь тип одномерного массива. Теперь доступны и другие типы коллекций, например ReadOnlySpan<T>, Span<T> и List<T>. Можно передать отдельные аргументы или готовую коллекцию подходящего типа.
-- id: CS13-P-02
-  lesson_number: 1
-  topic: CS13-PARAMS
-  tag: C# 13 · params
-  type: код
-  available_from: '2026-11-20'
-  prompt: "Напиши сигнатуру метода Sum, принимающего переменное число int через params ReadOnlySpan<int>."
-  answer: |-
-    static int Sum(params ReadOnlySpan<int> values)
 - id: CS13-P-03
   lesson_number: 1
   topic: CS13-PARAMS
@@ -35,15 +26,6 @@
   prompt: "Метод Sum один раз проходит по аргументам. Какой вариант ты выберешь для частых вызовов Sum(10, 20, 30) на .NET 9: params int[] или params ReadOnlySpan<int>? Объясни, когда разница в выделении массива имеет значение."
   answer: |-
     Выберу params ReadOnlySpan<int>. Одного прохода по срезу достаточно, а развёрнутый вызов с params int[] создаёт массив из трёх элементов. В горячем цикле временные массивы могут давать заметную нагрузку на GC. При редких вызовах вклад обычно мал. При передаче готового массива обе сигнатуры обходятся без нового массива для аргументов.
-- id: N9-CB-01
-  lesson_number: 1
-  topic: NET9-COUNTBY
-  tag: .NET 9 · CountBy
-  type: прогноз результата
-  available_from: '2026-11-20'
-  prompt: "Что вернёт new[] { \"A\", \"a\", \"A\" }.CountBy(x => x)? Сколько ключей и какие частоты?"
-  answer: |-
-    Два ключа. У «A» частота 2, у «a» частота 1. Сравнение строк по умолчанию учитывает регистр.
 - id: N9-CB-02
   lesson_number: 1
   topic: NET9-COUNTBY
@@ -73,20 +55,6 @@
   prompt: "Чем CountBy отличается от GroupBy(...).Select(...Count())?"
   answer: |-
     CountBy ведёт счётчик для каждого ключа. GroupBy сначала собирает исходные элементы в группы, а затем Select берёт ключ и размер каждой группы. CountBy подходит, когда нужны только частоты. GroupBy позволяет обработать и сами элементы группы.
-- id: N9-CB-05
-  lesson_number: 1
-  topic: NET9-COUNTBY
-  tag: '.NET 9 · CountBy'
-  type: проектирование проверки
-  available_from: '2026-11-22'
-  prompt: >-
-    Ошибочная версия GetTopMethods считает HTTP-методы с учётом регистра.
-    Придумай вход без ничьих по частоте в правильном результате, на котором
-    ошибка изменит результат. Укажи ожидаемые частоты и расхождение.
-  answer: |-
-    Вход ["GET", "GET", "GET", "get", "get", "POST"]. При сравнении без учёта регистра результат содержит GET (5) и POST (1). Ошибочная версия вернёт GET (3), get (2), POST (1).
-
-    Подойдёт и другой вход, если в правильном результате частоты различны и учёт регистра меняет состав результата или частоты.
 - id: N9-CB-06
   lesson_number: 1
   topic: NET9-COUNTBY
@@ -103,15 +71,6 @@
 
     Подойдёт другой вход с равными частотами на границе третьего места, если порядок первого появления даёт другой состав тройки.
 
-- id: CS14-NCA-01
-  lesson_number: 2
-  topic: CS14-NULL-ASSIGN
-  tag: 'C# 14 · null-conditional assignment'
-  type: прогноз выполнения
-  available_from: '2026-11-21'
-  prompt: 'Вызовется ли BuildSummary() при audit?.Text = BuildSummary(), если audit == null? Объясни.'
-  answer: |-
-    Нет. При audit == null условное присваивание пропускает вычисление правой части. BuildSummary() не вызывается, записи в Text нет.
 - id: CS14-NCA-02
   lesson_number: 2
   topic: CS14-NULL-ASSIGN
@@ -155,20 +114,6 @@
     Передай обеим версиям один вызов (api-a, 500, 120 байт) и audit = null. Перед каждым запуском обнуляй счётчик вызовов форматирования. Обе версии вернут [(api-a, 1, 120)], но предварительное форматирование вызовется один раз, а форматирование в правой части условного присваивания будет пропущено.
 
     Подойдёт и другой вход с одинаковой сводкой, если по наблюдению за форматированием можно различить версии.
-- id: CS14-NCA-06
-  lesson_number: 2
-  topic: CS14-NULL-ASSIGN
-  tag: 'C# 14 · null-conditional assignment'
-  type: исправление
-  available_from: '2026-11-25'
-  prompt: >-
-    Строка audit?.Text += BuildSummary() дописывает новый текст к старому.
-    Как изменить запись, чтобы новый отчёт заменил прежний, а при audit == null
-    вызов BuildSummary() пропускался?
-  answer: |-
-    audit?.Text = BuildSummary();
-
-    При наличии audit оператор = заменит содержимое Text. Если audit равен null, вызов BuildSummary() пропускается.
 - id: N9-AB-01
   lesson_number: 2
   topic: NET9-AGGREGATEBY
@@ -178,26 +123,6 @@
   prompt: 'Чем AggregateBy отличается от CountBy и когда его использовать?'
   answer: |-
     CountBy считает число элементов для каждого ключа. AggregateBy начинает с заданного начального значения для каждого ключа и обновляет его функцией на каждом элементе. Он подходит, например, для суммы байтов или пары из числа запросов и суммарной длительности.
-- id: N9-AB-02
-  lesson_number: 2
-  topic: NET9-AGGREGATEBY
-  tag: '.NET 9 · AggregateBy'
-  type: прогноз результата
-  available_from: '2026-11-21'
-  prompt: 'Что выдаст AggregateBy(x => x.Key, 0, (sum,x) => sum + x.Value) для пар (A,2),(B,5),(A,3)?'
-  answer: |-
-    Две пары (A, 5) и (B, 5). Для A накопится 0 + 2 + 3, а для B — 0 + 5.
-- id: N9-AB-03
-  lesson_number: 2
-  topic: NET9-AGGREGATEBY
-  tag: '.NET 9 · AggregateBy'
-  type: код
-  available_from: '2026-11-21'
-  prompt: 'Как сгруппировать ключи GET и get в AggregateBy без учёта регистра?'
-  answer: |-
-    Передай StringComparer.OrdinalIgnoreCase в параметр keyComparer. Например, при подсчёте строк обе метки попадут в один итог.
-
-    methods.AggregateBy(x => x, 0, (count, _) => count + 1, keyComparer: StringComparer.OrdinalIgnoreCase);
 - id: N9-AB-04
   lesson_number: 2
   topic: NET9-AGGREGATEBY
@@ -277,19 +202,6 @@
     дают entries["gateway"] и entries.GetAt(0)?
   answer: |-
     entries["gateway"] возвращает 5 типа int по ключу. entries.GetAt(0) возвращает первую пару типа KeyValuePair<string, int> с Key == "worker" и Value == 2.
-- id: N9-OD-02
-  lesson_number: 3
-  topic: NET9-ORDERED-DICTIONARY
-  tag: '.NET 9 · OrderedDictionary.GetAt'
-  type: прогноз результата
-  available_from: '2026-11-24'
-  prompt: >-
-    В словарь добавлены пары ("worker", 2) и ("gateway", 5) в этом порядке.
-    Затем вызывается entries.Insert(0, "metrics", 1). Какую пару вернёт
-    GetAt(1) и почему?
-  answer: |-
-    GetAt(1) вернёт ("worker", 2). Insert помещает ("metrics", 1) на позицию 0 и сдвигает прежние пары на одну позицию вправо.
-
 - id: CS15-CH-01
   lesson_number: 4
   topic: CS15-CLOSED-HIERARCHIES
@@ -302,17 +214,6 @@
     с прямым наследованием от Check?
   answer: |-
     Компилятор выдаст ошибку. Прямой наследник closed-класса должен быть объявлен в той же сборке и в том же модуле, что и Check.
-- id: CS15-CH-02
-  lesson_number: 4
-  topic: CS15-CLOSED-HIERARCHIES
-  tag: 'C# 15 · закрытые иерархии'
-  type: анализ кода
-  available_from: '2026-11-25'
-  prompt: >-
-    В switch по Check? есть ветки Healthy и Issue. Какой вход эти ветки
-    не покрывают? Зачем нужна отдельная ветка для него в примере с LeftJoin?
-  answer: |-
-    Ветки Healthy и Issue не покрывают null. LeftJoin передаёт null справа, когда для сервиса в каталоге нет ни одной проверки. Ветка null формирует для него строку «нет проверки».
 - id: CS15-CH-03
   lesson_number: 4
   topic: CS15-CLOSED-HIERARCHIES
@@ -395,19 +296,6 @@
     типа object? Объясни, что именно разрешает allows ref struct.
   answer: |-
     Присваивание переменной object потребовало бы упаковки, которая запрещена для ReadOnlySpan<char>. allows ref struct разрешает подставлять ref struct как аргумент типа. Обобщённый метод при этом должен соблюдать правила безопасности ссылок.
-- id: N9-AL-01
-  lesson_number: 5
-  topic: NET9-DICTIONARY-ALTERNATE-LOOKUP
-  tag: '.NET 9 · Dictionary.GetAlternateLookup'
-  type: прогноз результата
-  available_from: '2026-11-26'
-  prompt: >-
-    В словаре со StringComparer.OrdinalIgnoreCase хранится ключ "/orders"
-    со значением 120. Какую пару из результата bool и значения out int
-    дадут поиски по срезам "/OrDeRs" и "/status" через
-    GetAlternateLookup<ReadOnlySpan<char>>()?
-  answer: |-
-    Для /OrDeRs получим (true, 120), поскольку StringComparer.OrdinalIgnoreCase игнорирует регистр. Для /status получим (false, 0), где 0 — значение по умолчанию для int.
 - id: N9-AL-02
   lesson_number: 5
   topic: NET9-DICTIONARY-ALTERNATE-LOOKUP
@@ -462,21 +350,6 @@
     маршрута в результирующей паре?
   answer: |-
     Второй аргумент получит default(KeyValuePair<string, int>), у которого Key == null и Value == 0. Имя маршрута берём из первого аргумента, то есть из каталога.
-- id: NET-RS-03
-  lesson_number: 6
-  topic: NET-ROUTE-COUNTS
-  tag: '.NET 9–10 · CountBy и LeftJoin'
-  type: проектирование проверки
-  available_from: '2026-11-27'
-  prompt: >-
-    Сводка должна включать все маршруты каталога. Ошибочный метод использует
-    Join вместо LeftJoin после подсчёта. Придумай короткий каталог и журнал,
-    на которых ошибочный метод пропустит маршрут. Запиши ожидаемые пары
-    и порядок для корректного метода.
-  answer: |-
-    Каталог ["/ready", "/ping"], журнал ["/ping", "/ping"]. Ожидаются ("/ready", 0), затем ("/ping", 2). Вариант с Join оставит только ("/ping", 2).
-
-    Подойдёт любой каталог с маршрутом, которого нет в журнале. В ожидаемом результате он должен остаться с нулём на своей позиции.
 - id: NET-RS-04
   lesson_number: 6
   topic: NET-ROUTE-COUNTS

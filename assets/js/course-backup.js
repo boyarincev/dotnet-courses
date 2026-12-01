@@ -76,14 +76,14 @@
         return false;
       }
 
-      const history = Object.entries(data.progress);
+      const history = Object.entries(data.progress).filter(([id]) => keepKnown(ids, id));
       for (const [id, record] of history) {
         try {
-          if (id && validateHistoryRecord(record, id)) continue;
+          if (validateHistoryRecord(record, id)) continue;
         } catch { /* Reject records that the history reader cannot use. */ }
         throw Error("Некорректная карточка FSRS.");
       }
-      const progress = Object.fromEntries(history.filter(([id]) => keepKnown(ids, id)));
+      const progress = Object.fromEntries(history);
 
       if (!isObject(data.practice)) throw Error("Некорректные данные практики.");
       const practice = {};

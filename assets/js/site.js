@@ -86,10 +86,13 @@
 
     if (courseStart) {
       const courseBadges = [...lessonBadges].filter(badge => badge.dataset.course === courseStart.dataset.courseStart);
-      const nextLesson = courseBadges.find(badge => !badge.hasAttribute("data-completed"));
-      const hasProgress = courseBadges.some(badge => badge.hasAttribute("data-completed"));
-      courseStart.setAttribute("href", nextLesson?.closest(".lesson-card").getAttribute("href") ?? "#course-lessons");
-      courseStart.textContent = !hasProgress ? "Начать с первого урока"
+      const lastCompleted = courseBadges.findLastIndex(badge => badge.hasAttribute("data-completed"));
+      const nextLesson = courseBadges.find((badge, index) => !badge.hasAttribute("data-completed") &&
+        (index > lastCompleted || !badge.closest(".lesson-card").dataset.bonusRoute));
+      const nextCard = nextLesson?.closest(".lesson-card");
+      courseStart.setAttribute("href", nextCard?.dataset.bonusRoute ?? nextCard?.getAttribute("href") ?? "#course-lessons");
+      courseStart.textContent = lastCompleted < 0 ? "Начать с первого урока"
+        : nextCard?.dataset.bonusRoute ? "Выбрать продолжение курса"
         : nextLesson ? `Продолжить с урока ${nextLesson.dataset.lesson}` : "К списку уроков";
     }
   }

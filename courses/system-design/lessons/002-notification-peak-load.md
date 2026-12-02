@@ -32,6 +32,10 @@ permalink: /courses/system-design/lessons/002-notification-peak-load/
 
 В [первом уроке]({{ '/courses/system-design/lessons/001-notification-requirements/' | relative_url }}) мы договорились, что для **как минимум 95% подтверждённых за сутки оплат, по которым положено письмо**, провайдер примет письмо **в течение 30 секунд после подтверждения оплаты**. Это цель уровня обслуживания (SLO). Перед расчётом вспомни, входят ли в суточное число случаи, когда письмо так и не сформировалось.
 
+Сверь с этой целью свою первую запись о приёме письма провайдером. Какие оплаты входят в знаменатель? Если нужно, уточни формулировку. К этой записи ты вернёшься при проектировании сервиса.
+
+{% include system-design-note.html key="agreement" label="Моя договорённость о письмах" %}
+
 ## Как оценить очередь и число опозданий
 
 Посмотри на **интенсивность поступления** (сколько новых задач приходит в секунду), **пропускную способность** (сколько задач завершается в секунду) и **длительность пика**. Когда задачи приходят быстрее, чем завершаются, разница скоростей показывает, на сколько задач вырастает очередь за секунду. Суточный объём нужен для расчёта допустимого числа опозданий. Чтобы оценить очередь, нужен профиль нагрузки во времени. [Очередь для сглаживания нагрузки и ограничения потребителей](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling#problems-and-considerations)
@@ -118,7 +122,7 @@ permalink: /courses/system-design/lessons/002-notification-peak-load/
 
 ## Что взять на собеседование
 
-Назови суточный объём и характеристики пика. Покажи, когда очередь начинает приводить к опозданиям, и сравни их число с допуском за нужный период. Затем объясни, какое узкое место меняешь и как проверишь, что новая пропускная способность достижима.
+Назови суточный объём и характеристики пика. Покажи, когда очередь начинает приводить к опозданиям, и сравни их число с допуском за нужный период. Затем объясни, какое узкое место меняешь и как проверишь, что новая пропускная способность достижима. В [третьем уроке]({{ '/courses/system-design/lessons/003-notification-contract/' | relative_url }}) спроектируешь записи, по которым можно проверить срок для каждой оплаты, включая случаи потери письма.
 
 </section>
 
@@ -126,4 +130,5 @@ permalink: /courses/system-design/lessons/002-notification-peak-load/
 
 <script defer src="{{ '/assets/js/vendor/inkjs-2.4.0.js' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}"></script>
 <script defer src="{{ '/assets/js/system-design.js' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}"></script>
+<script defer src="{{ '/assets/js/system-design-notes.js' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}"></script>
 <script defer src="{{ '/assets/js/system-design-load-check.js' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}"></script>

@@ -13,8 +13,8 @@
 <h2 id="course-lessons">Уроки · {{ sorted_lessons.size }}</h2>
 <div class="lessons">
 {% for lesson in sorted_lessons %}
-  <a class="lesson-card" href="{{ lesson.url | relative_url }}">
-    <small>Урок {{ lesson.lesson_number }} · {{ lesson.lesson_date }} · {{ lesson.series }}</small>
+  <a class="lesson-card" href="{{ lesson.url | relative_url }}"{% if lesson.bonus_route %} data-bonus-route="#{{ lesson.bonus_route | escape }}"{% endif %}>
+    <small>Урок {{ lesson.lesson_number }} · {{ lesson.lesson_date }} · {{ lesson.series }}{% if lesson.bonus_route %} · Бонус{% endif %}{% if lesson.minutes %} · до {{ lesson.minutes }} минут{% endif %}</small>
     {% include lesson-completion-badge.html course=include.course lesson=lesson.lesson_number %}
     <h3>{{ lesson.title | escape }}</h3>
     <p>{{ lesson.summary | escape }}</p>

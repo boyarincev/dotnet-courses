@@ -45,6 +45,8 @@ permalink: /courses/system-design/lessons/001-notification-requirements/
 <section class="sd-play" data-system-design-dialogue data-scenario-version="1" data-scenario-url="{{ '/assets/data/system-design-notifications.json' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}" aria-labelledby="system-design-practice">
   <h2 id="system-design-practice">Диалог с интервьюером</h2>
   <p>Выбирай, что спросить и как ответить. Собери условия для сервиса уведомлений, затем проверь, как изменится цель после новой вводной. Если интервьюер заметит проблему в формулировке цели, можно пересмотреть ответ. Прогресс диалога сохраняется в этом браузере.</p>
+  <p>Запиши исходную договорённость. Когда интервьюер изменит условие, добавь отдельной строкой, какой новый сигнал потребуется для проверки. Обе записи останутся под рукой в следующих двух уроках.</p>
+  {% include system-design-note.html key="agreement" label="Моя договорённость о письмах" %}
   <div data-sd-mount></div>
   <noscript><p>Включи JavaScript, чтобы пройти диалог. Теория и вопросы для самопроверки доступны на этой странице.</p></noscript>
 </section>
@@ -73,4 +75,5 @@ permalink: /courses/system-design/lessons/001-notification-requirements/
 </article>
 
 <script defer src="{{ '/assets/js/vendor/inkjs-2.4.0.js' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}"></script>
+<script defer src="{{ '/assets/js/system-design-notes.js' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}"></script>
 <script defer src="{{ '/assets/js/system-design.js' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}"></script>

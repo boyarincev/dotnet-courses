@@ -300,4 +300,4 @@ return Array.Empty<(string, int)>();
 
 В [уроке №5]({{ '/courses/csharp-dotnet-9-11/lessons/005-dictionary-alternate-lookup/' | relative_url }}) передадим символьный срез в обобщённый поиск по словарю.
 
-В [уроке №6]({{ '/courses/csharp-dotnet-9-11/lessons/006-http-route-counts/' | relative_url }}) совместим `CountBy` с каталогом маршрутов, чтобы сохранить в сводке и нулевые счётчики.
+В [уроке №6]({{ '/courses/csharp-dotnet-9-11/lessons/006-http-route-counts/' | relative_url }}) посчитаешь обращения по маршрутам и проверишь, кто попадёт в сводку при пустом журнале.

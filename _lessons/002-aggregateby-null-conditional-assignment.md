@@ -210,20 +210,28 @@ Audit: /health=1/5; /orders=4/220
 
 ## 4. Напиши код сам · TASK-002 {#lesson-task}
 
-**15–20 минут.** Реализуй `GetNoisiestClients` для записей HTTP-запросов. Учитывай только записи с кодом ответа `400` и выше. С помощью `AggregateBy` посчитай для каждого клиента число таких ответов и их суммарный размер. Имена клиентов сравнивай с помощью `StringComparer.OrdinalIgnoreCase`.
+В журнале ответа записаны имя клиента, HTTP-статус и размер ответа в байтах. Реализуй `GetNoisiestClients` за 10–12 минут. Нужна сводка по двум клиентам с наибольшим суммарным размером ответов со статусом `400` и выше.
 
-- **Результат метода.** Верни до двух клиентов с наибольшим суммарным размером ответов. Каждый элемент результата — кортеж `(Client, Count, TotalBytes)`. `Count` — число ответов с кодом `400` и выше. `TotalBytes` — сумма значений `ResponseBytes` для этих ответов в байтах, тип суммы `long`. Отсортируй результат по убыванию `TotalBytes`. При равных суммах порядок клиентов произвольный. Для `Client` допустим любой регистр.
-- **Текст отчёта.** Если `audit` указывает на объект, сформируй текст из `Client` и `TotalBytes` и запиши его в `audit.Text`. Выполни обе операции одним присваиванием через `?.`. Порядок записей в отчёте должен совпадать с порядком в результате. Формат записи — `клиент=сумма_байтов`, разделитель — `"; "`.
+1. Отбери подходящие записи. Через `AggregateBy` накопи для каждого клиента число ответов (`Count`, тип `int`) и сумму их размеров (`TotalBytes`, тип `long`). Сравнивай имена через `StringComparer.OrdinalIgnoreCase`.
+2. Передай результат агрегирования в готовый метод `SelectTopClients`. Он вернёт до двух строк `(Client, Count, TotalBytes)` по убыванию суммы. При равных суммах порядок произвольный. Эти строки и должен вернуть твой метод.
+3. Если передан `audit`, запиши в `audit.Text` текст для этих же строк. Используй присваивание через `?.` и готовый метод `FormatReport`. При `audit == null` вызов форматирования должен пропускаться.
 
-Кнопка «Открыть заготовку» загрузит в редактор полный `Program.cs` с типами `Failure` и `AuditReport`, сигнатурой `GetNoisiestClients` и примером входа в `Main`.
+Сигнатуры готовых методов:
 
-**Ожидаемый результат.** В результате первым идёт `api-c` (`Count = 2`, `TotalBytes = 400`), затем `api-b` (`Count = 1`, `TotalBytes = 390`). Регистр имён может отличаться. Если метод вернул имена `API-c` и `api-b`, в `audit.Text` должна быть строка `API-c=400; api-b=390`.
+~~~csharp
+static (string Client, int Count, long TotalBytes)[] SelectTopClients(
+    IEnumerable<KeyValuePair<string, (int Count, long TotalBytes)>> totals)
+static string FormatReport(IEnumerable<(string Client, int Count, long TotalBytes)> clients)
+~~~
 
-**Критерии готовности.** Отбери записи по коду ответа перед вызовом `AggregateBy`. Сумму размеров считай в `long`. Ответы для `Api-C` и `API-c` учитывай в одном итоге. Верни до двух клиентов с наибольшим суммарным размером ответов. При `audit == null` пропусти построение текста отчёта. **Пограничный случай.** Для пустого входа верни пустой результат. Если `audit` указывает на объект, запиши в `audit.Text` пустую строку.
+В первом примере из `Main` ожидаются `Api-C` (2 ответа, 400 байт) и `api-b` (1 ответ, 390 байт). При сохранении первого написания имён получится `Api-C=400; api-b=390`. Проверки допускают другой регистр и сверяют написание в отчёте с возвращёнными строками. Для пустого входа верни пустую сводку и запиши пустую строку, если объект отчёта передан.
 
-При ревью метода отдельно проверь, когда вычисляется строка отчёта. При `audit == null` построение строки должно пропускаться, даже если сводка возвращается правильно.
+Запусти исходные проверки. Затем найди вызов `FormatReport` в своей реализации и убедись, что он стоит справа от условного присваивания. В таком положении форматирование пропускается при `audit == null`.
 
-<details><summary>Необязательная подсказка</summary><p>После <code>AggregateBy</code> используй <a href="https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.orderbydescending?view=net-10.0#system-linq-enumerable-orderbydescending-2(system-collections-generic-ienumerable((-0))-system-func((-0-1)))"><code>OrderByDescending</code></a> по сумме байтов и <a href="https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.take?view=net-10.0#system-linq-enumerable-take-1(system-collections-generic-ienumerable((-0))-system-int32)"><code>Take(int count)</code></a>, чтобы оставить до двух клиентов. Сначала сохрани результат через <a href="https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.toarray?view=net-10.0"><code>ToArray</code></a>, затем вычисляй текст отчёта в правой части присваивания через <code>?.</code>.</p></details>
+<details>
+<summary>Подсказка</summary>
+<p>Посмотри на тип аргумента у <code>SelectTopClients</code>. Ключом накопителя служит имя клиента. Какие начальные значения и типы нужны двум полям накопителя до обработки первого ответа? После запуска сверь по коду, в какой момент вычисляется аргумент для записи в <code>audit.Text</code>.</p>
+</details>
 
 ~~~csharp
 using System;
@@ -242,16 +250,12 @@ public static class Program
     static IReadOnlyList<(string Client, int Count, long TotalBytes)> GetNoisiestClients(
         IEnumerable<Failure> calls, AuditReport? audit)
     {
-        // На входе записи HTTP-запросов. Учитывай только записи со StatusCode >= 400.
-        // Через AggregateBy посчитай для каждого клиента число таких ответов (Count)
-        // и сумму их размеров ResponseBytes в байтах (TotalBytes, тип long).
-        // Сравнивай имена клиентов через StringComparer.OrdinalIgnoreCase.
-        // Верни до двух клиентов с наибольшим TotalBytes в виде кортежей
-        // (Client, Count, TotalBytes) по убыванию TotalBytes.
-        // При равных суммах порядок любой. Для Client допустим любой регистр.
-        // Присваиванием через ?. запиши в audit.Text пары "клиент=сумма_байтов"
-        // из результата в том же порядке с разделителем "; ". Для пустого результата
-        // запиши пустую строку. При audit == null пропусти форматирование и запись.
+        // Учитывай ответы со StatusCode >= 400. Через AggregateBy посчитай для каждого
+        // клиента число таких ответов (Count) и сумму ResponseBytes в байтах (TotalBytes, long).
+        // Имена сравнивай через StringComparer.OrdinalIgnoreCase.
+        // Передай итоги в SelectTopClients и верни его строки (Client, Count, TotalBytes).
+        // Через ?. запиши в audit.Text результат FormatReport для этих строк.
+        // При audit == null пропусти форматирование. Для пустой сводки текст пустой.
 
         throw new NotImplementedException();
     }
@@ -324,6 +328,19 @@ public static class Program
 
         Console.WriteLine("Все проверки пройдены");
     }
+
+    static (string Client, int Count, long TotalBytes)[] SelectTopClients(
+        IEnumerable<KeyValuePair<string, (int Count, long TotalBytes)>> totals)
+    {
+        return totals
+            .OrderByDescending(pair => pair.Value.TotalBytes)
+            .Take(2)
+            .Select(pair => (pair.Key, pair.Value.Count, pair.Value.TotalBytes))
+            .ToArray();
+    }
+
+    static string FormatReport(IEnumerable<(string Client, int Count, long TotalBytes)> clients) =>
+        string.Join("; ", clients.Select(client => $"{client.Client}={client.TotalBytes}"));
 
     private static void Assert(bool condition, string failureMessage)
     {

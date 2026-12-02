@@ -5,6 +5,8 @@ title: 'Поиск начала тела сообщения: SequenceReader'
 summary: 'Находим разделитель заголовка прямо в сегментированном буфере, даже когда его байты лежат в разных сегментах.'
 dotnet_feature: '.NET Core 3.0 · SequenceReader'
 series: 'JSON и сегментированный ввод'
+bonus_route: segmented-input
+minutes: 30
 code_framework: net10.0
 browser_runtime: '10'
 browser_start_snippet: full-program

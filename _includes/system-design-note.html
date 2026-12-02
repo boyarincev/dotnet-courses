@@ -1,0 +1,6 @@
+<div data-sd-note="{{ include.key | escape }}" markdown="0">
+  <label for="sd-note-{{ include.key | escape }}"><strong>{{ include.label | escape }}</strong></label>
+  <textarea id="sd-note-{{ include.key | escape }}" class="sd-summary-input" rows="{{ include.rows | default: 4 }}" aria-describedby="sd-status-{{ include.key | escape }}"></textarea>
+  <small id="sd-status-{{ include.key | escape }}" data-note-status role="status"></small>
+  <noscript><small>Скопируй текст, чтобы взять его на следующее занятие.</small></noscript>
+</div>

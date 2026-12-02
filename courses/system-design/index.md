@@ -26,12 +26,16 @@ permalink: /courses/system-design/
       <strong class="sd-card-title">Уведомления об оплате заказа: пиковая нагрузка и очередь</strong>
       <span class="sd-card-copy">Посчитай очередь и опоздания при пиковом потоке, затем проверь цель из первого урока.</span>
     </a>
+    <a class="sd-course-card" href="{{ '/courses/system-design/lessons/003-notification-contract/' | relative_url }}">
+      <span class="sd-card-number">Урок 3 · до 30 минут</span>
+      <strong class="sd-card-title">Путь оплаченного заказа: контракт события и состояние уведомления</strong>
+      <span class="sd-card-copy">Спроектируй вход сервиса и проверь, попадёт ли потерянное письмо в отчёт о сроках.</span>
+    </a>
   </section>
 
   <section class="sd-lesson-copy" aria-labelledby="system-design-program">
     <h2 id="system-design-program">Следующие темы</h2>
-    <ol start="3">
-      <li>Определить API и модель хранения.</li>
+    <ol start="4">
       <li>Найти первое узкое место и сравнить варианты масштабирования.</li>
       <li>Разобрать очередь, повторы и идемпотентность.</li>
       <li>Спланировать работу при сбоях и выбрать сигналы для мониторинга.</li>

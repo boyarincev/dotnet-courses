@@ -8,6 +8,16 @@ permalink: /courses/csharp-dotnet-9-11/
 <p class="lead">C# 13–15 и .NET 9–11. Выбираем полезные нововведения для реальной работы и объединяем связанные темы в небольшие занятия.</p>
 {% capture course_overview %}
 <div class="course-overview">
+  <section aria-labelledby="segmented-input">
+    <h2 id="segmented-input">После урока о JSON-настройках</h2>
+    <p>В уроке №10 предстоит прочитать заголовок и JSON-тело из одного канала. Для подготовки выбери нужную практику.</p>
+    <ul>
+      <li><a href="{{ '/courses/csharp-dotnet-9-11/lessons/008-pipereader-advance-to/' | relative_url }}">№8 · Чтение заголовка по частям</a> — если хочешь проверить, какие значения <code>consumed</code> и <code>examined</code> передать в <code>AdvanceTo</code> при неполном заголовке.</li>
+      <li><a href="{{ '/courses/csharp-dotnet-9-11/lessons/009-sequencereader-crlf/' | relative_url }}">№9 · Поиск начала тела сообщения</a> — если нужно научиться находить CRLF, когда его байты попали в разные сегменты.</li>
+    </ul>
+    {% assign json_pipe_lesson = site.lessons | where: "lesson_number", 10 | first %}
+    <p>Уже умеешь делать и то и другое? {% if json_pipe_lesson %}<a href="{{ json_pipe_lesson.url | relative_url }}">Переходи к уроку №10</a>.{% else %}Можно пропустить оба бонуса. Урок №10 пока в программе.{% endif %}</p>
+  </section>
   <details class="page-disclosure">
     <summary><h2>Как курс помогает работать с ИИ-агентом</h2></summary>
     <div class="page-disclosure-body prose" id="ai-agent-skills">

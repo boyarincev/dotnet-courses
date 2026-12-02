@@ -254,4 +254,4 @@ return clients.LeftJoin(
 
 </section>
 
-В [уроке №6]({{ '/courses/csharp-dotnet-9-11/lessons/006-http-route-counts/' | relative_url }}) используем `LeftJoin` для сводки по всем HTTP-маршрутам, включая маршруты без запросов.
+В [уроке №6]({{ '/courses/csharp-dotnet-9-11/lessons/006-http-route-counts/' | relative_url }}) подготовишь сводку, в которой дежурный инженер сможет найти маршруты без запросов.

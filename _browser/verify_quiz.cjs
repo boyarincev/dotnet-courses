@@ -165,6 +165,7 @@ async function verifyLessonQuiz(browser, course, lesson) {
         const courseLessons = await page.locator(".lesson-card").evaluateAll(links => links.map(link => ({
             number: Number(link.querySelector("[data-lesson-completion-badge]").dataset.lesson),
             url: link.href,
+            bonusRoute: link.dataset.bonusRoute,
         })));
         for (const item of courseLessons) await assertBadge(lessonBadge(page, item.number), false);
         const otherLesson = courseLessons.find(item => item.number > lesson)
@@ -225,7 +226,10 @@ async function verifyLessonQuiz(browser, course, lesson) {
 
         await quizResult(page).waitFor();
         if (bank.some(row => Number(row.lesson_number) > lesson)) {
-            await quizResult(page).getByRole("link", { name: "Следующий урок" }).waitFor();
+            const nextLink = page.locator("#quiz-next-lesson");
+            const expectedTarget = otherLesson.bonusRoute ? new URL(otherLesson.bonusRoute, courseUrl(course)).href : otherLesson.url;
+            assert.equal(await nextLink.textContent(), otherLesson.bonusRoute ? "Выбрать продолжение курса" : "Следующий урок");
+            assert.equal(await nextLink.evaluate(link => link.href), expectedTarget);
         } else {
             await quizResult(page).getByRole("link", { name: "К списку уроков" }).waitFor();
         }

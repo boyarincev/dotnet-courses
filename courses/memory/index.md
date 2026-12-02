@@ -8,6 +8,8 @@ permalink: /courses/memory/
 <p class="lead">Как уменьшать лишние выделения памяти, копирование и удержание данных в реальном C#-коде. Изучаем GC, Span, readonly, буферы, пулы, строки, коллекции и асинхронность.</p>
 {% capture course_overview %}
 <div class="course-overview">
+  <h2>Первая практическая цель</h2>
+  <p>Разобрать строку заказа <code>ORD-1042;paid;1499.90</code> без промежуточных строк, сохранить правила обработки ошибок и измерить разницу в байтах на операцию. Для начала <a href="{{ '/courses/memory/lessons/001-allocations-copies-retention/' | relative_url }}#lesson-task">собери сводку оплаченных заказов</a> и <a href="{{ '/courses/memory/lessons/002-benchmarkdotnet-memory-diagnoser/' | relative_url }}">сравни два обработчика в BenchmarkDotNet</a>. К тому же стенду ты вернёшься после темы ALLOC-006, когда напишешь парсер на срезах.</p>
   <div class="features">
     <div><b>До 30 минут</b><p>Одна идея на занятие вместе с практикой и повторением.</p></div>
     <div><b>Свой код</b><p>Небольшая задача на реальном примере.</p></div>

@@ -5,6 +5,8 @@ title: 'Чтение заголовка по частям: PipeReader и Advance
 summary: 'Сохраняем неполный заголовок между чтениями и сразу получаем тело, которое уже находится в буфере.'
 dotnet_feature: '.NET Core 2.1 · PipeReader'
 series: 'JSON и сегментированный ввод'
+bonus_route: segmented-input
+minutes: 45
 code_framework: net10.0
 browser_runtime: '10'
 browser_start_snippet: full-program

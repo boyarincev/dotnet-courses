@@ -269,4 +269,4 @@ return (System.Linq.Enumerable.Sum(payloads, payload => (long)payload.Length), A
 
 **Связь с курсом C#/.NET.** В [уроке об `AggregateBy`]({{ '/courses/csharp-dotnet-9-11/lessons/002-aggregateby-null-conditional-assignment/' | relative_url }}) мы тоже выбирали, какие данные сохранять для итогового отчёта.
 
-**Следующий урок** — значимые и ссылочные типы.
+**Следующий урок** — [значимые и ссылочные типы]({{ '/courses/memory/lessons/004-order-draft-value-reference-types/' | relative_url }}). Разберём, когда оригинал и копия продолжают обращаться к одному списку.

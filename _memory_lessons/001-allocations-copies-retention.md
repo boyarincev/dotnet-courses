@@ -293,4 +293,6 @@ return (0, 0m);
 
 **Следующий урок.** В [ALLOC-002 про `MemoryDiagnoser`]({{ '/courses/memory/lessons/002-benchmarkdotnet-memory-diagnoser/' | relative_url }}) сравним аллокации при разборе одних и тех же строк. Оба варианта вернут одну сводку. Первый сначала соберёт список заказов через `ParsePaid`, второй посчитает итог напрямую в `SummarizePaid`.
 
+В [четвёртом уроке]({{ '/courses/memory/lessons/004-order-draft-value-reference-types/' | relative_url }}) разберём, что меняется, когда скопированное поле указывает на изменяемый список.
+
 **Официальная документация:** [типы значений](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/value-types), [GC и управление памятью](https://learn.microsoft.com/dotnet/standard/garbage-collection/fundamentals), [оптимизация C#](https://learn.microsoft.com/dotnet/csharp/advanced-topics/performance/).

@@ -561,6 +561,7 @@
     if (!workspace) return;
 
     const background = [];
+    const keyboard = navigator.keyboard;
     let expanded = false;
     let nativeFullscreen = false;
     let changing = false;
@@ -585,6 +586,8 @@
           }
         }
       } else {
+        if (nativeFullscreen) keyboard.unlock();
+        nativeFullscreen = false;
         workspace.removeAttribute("aria-modal");
         for (const element of background) element.removeAttribute("inert");
         background.length = 0;
@@ -593,23 +596,39 @@
       toggle?.focus({preventScroll: true});
     }
 
-    async function changeFullscreen() {
+    async function exitNativeFullscreen() {
+      if (document.fullscreenElement !== workspace) return true;
+      try { await document.exitFullscreen(); }
+      catch { /* Leave the editor expanded if the browser did not exit. */ }
+      return document.fullscreenElement !== workspace;
+    }
+
+    async function toggleExpanded() {
       if (changing) return;
       changing = true;
       try {
         if (expanded) {
-          if (document.fullscreenElement === workspace) {
-            try { await document.exitFullscreen(); }
-            catch { if (document.fullscreenElement === workspace) return; }
-          }
-          setExpanded(false);
+          if (await exitNativeFullscreen()) setExpanded(false);
           return;
         }
 
         scrollPosition = { left: window.scrollX, top: window.scrollY, behavior: "instant" };
-        if (document.fullscreenEnabled && workspace.requestFullscreen) {
-          try { await workspace.requestFullscreen(); }
-          catch { /* Some browsers or hosts only allow expanding within the viewport. */ }
+        if (document.fullscreenEnabled && workspace.requestFullscreen && keyboard?.lock) {
+          let enteredFullscreen = false;
+          try {
+            await workspace.requestFullscreen();
+            enteredFullscreen = true;
+            await keyboard.lock(["Escape"]);
+            if (document.fullscreenElement !== workspace) {
+              keyboard.unlock();
+              return;
+            }
+            nativeFullscreen = true;
+          } catch {
+            if (enteredFullscreen && document.fullscreenElement !== workspace) return;
+            // In the viewport, CodeMirror can handle Escape without keyboard lock.
+            nativeFullscreen = !(await exitNativeFullscreen());
+          }
         }
         setExpanded(true);
       } finally {
@@ -628,11 +647,11 @@
       event.preventDefault();
       event.stopPropagation();
       if (target) target.focus();
-      else changeFullscreen();
+      else toggleExpanded();
     }
 
     function toggleOnClick(event) {
-      if (event.target.closest("#editor-fullscreen")) changeFullscreen();
+      if (event.target.closest("#editor-fullscreen")) toggleExpanded();
     }
 
     function connectFrame() {
@@ -651,12 +670,7 @@
     }
 
     document.addEventListener("fullscreenchange", () => {
-      if (document.fullscreenElement === workspace) {
-        nativeFullscreen = true;
-      } else if (nativeFullscreen) {
-        nativeFullscreen = false;
-        setExpanded(false);
-      }
+      if (nativeFullscreen && document.fullscreenElement !== workspace) setExpanded(false);
     });
     document.addEventListener("keydown", handleEscape);
     frame.addEventListener("load", connectFrame);

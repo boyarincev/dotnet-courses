@@ -718,16 +718,20 @@ async function verifyEmbeddedWorkspace(browser) {
         const codeHasFocus = () => codeField.evaluate(editor => editor === document.activeElement);
         assert.ok(await codeHasFocus(),
             "Ctrl+Enter must not move focus away from the editor");
-        await editorPane.evaluate(wrapper => {
-            const cm = wrapper.CodeMirror;
-            cm.setCursor(cm.posFromIndex(cm.getValue().indexOf("Console") + 3));
-        });
-        await page.keyboard.press("Control+Space");
-        const suggestions = frame.locator(".CodeMirror-hints");
-        await suggestions.waitFor();
-        await page.keyboard.press("Escape");
-        await suggestions.waitFor({ state: "detached" });
-        assert.ok(await codeHasFocus(), "Escape must close suggestions before moving focus");
+        const dismissSuggestions = async () => {
+            await editorPane.evaluate(wrapper => {
+                const cm = wrapper.CodeMirror;
+                cm.setCursor(cm.posFromIndex(cm.getValue().indexOf("Console") + 3));
+                cm.focus();
+            });
+            await page.keyboard.press("Control+Space");
+            const suggestions = frame.locator(".CodeMirror-hints");
+            await suggestions.waitFor();
+            await page.keyboard.press("Escape");
+            await suggestions.waitFor({ state: "detached" });
+            assert.ok(await codeHasFocus(), "Escape must close suggestions before moving focus");
+        };
+        await dismissSuggestions();
         await page.keyboard.press("Escape");
         assert.ok(await runHasFocus(), "Escape from CodeMirror must focus the lesson Run button");
 
@@ -739,9 +743,11 @@ async function verifyEmbeddedWorkspace(browser) {
         const compilerDocument = await iframe.evaluateHandle(element => element.contentDocument);
         const initialOutput = await output.textContent();
 
-        const checkExpanded = async () => {
+        const checkExpanded = async native => {
             await expanded.waitFor();
             await expandedEditor.waitFor({ state: "attached" });
+            assert.equal(await workspace.evaluate(element => document.fullscreenElement === element), native,
+                "Native fullscreen requires Escape keyboard lock");
             assert.equal(await fullscreen.getAttribute("aria-label"), "Свернуть полноэкранный редактор");
             assert.ok(await run.isVisible(), "Run must remain available in fullscreen");
             assert.ok(await page.locator("#page-editor-copy").evaluate(button => Boolean(button.closest("[inert]"))),
@@ -755,6 +761,7 @@ async function verifyEmbeddedWorkspace(browser) {
         const checkCollapsed = async () => {
             await expanded.waitFor({ state: "detached" });
             await expandedEditor.waitFor({ state: "detached" });
+            assert.equal(await page.evaluate(() => document.fullscreenElement), null);
             assert.equal(await fullscreen.getAttribute("aria-label"), "На весь экран");
             assert.ok(await fullscreen.evaluate(button => button === document.activeElement),
                 "Leaving fullscreen must return focus to its button");
@@ -762,50 +769,73 @@ async function verifyEmbeddedWorkspace(browser) {
 
         assert.equal(await fullscreen.getAttribute("aria-label"), "На весь экран");
         assert.equal((await fullscreen.textContent()).trim(), "", "Fullscreen uses an icon and an accessible name");
+        const canRequestNative = await workspace.evaluate(element => {
+            const keyboard = navigator.keyboard;
+            if (!document.fullscreenEnabled || !element.requestFullscreen || !keyboard?.lock) return false;
+            const requestFullscreen = element.requestFullscreen.bind(element);
+            element.requestFullscreen = () => {
+                element.dataset.fullscreenRequested = "true";
+                return requestFullscreen();
+            };
+            const lock = keyboard.lock.bind(keyboard);
+            keyboard.lock = async keys => {
+                element.dataset.requestedKeys = keys.join(",");
+                await lock(keys);
+                element.dataset.keyboardLocked = "true";
+            };
+            return true;
+        });
         await fullscreen.click();
-        await checkExpanded();
+        await expanded.waitFor();
+        if (canRequestNative) assert.equal(await workspace.getAttribute("data-fullscreen-requested"), "true");
+        const native = await workspace.getAttribute("data-keyboard-locked") === "true";
+        await checkExpanded(native);
+        if (native) assert.equal(await workspace.getAttribute("data-requested-keys"), "Escape");
         await waitForLayout(false);
-        const nativeFullscreen = await workspace.evaluate(element => document.fullscreenElement === element);
         assert.ok((await editorPane.boundingBox()).height > 480,
             "The editor must retain a tall code viewport with the fullscreen console to its right");
         assert.equal(await editorCode(), keyboardProgram);
         assert.equal(await output.textContent(), initialOutput);
-        const nativeProgram = keyboardProgram.replace("Keyboard workspace", "Native fullscreen");
-        assert.ok(await iframe.evaluate((element, code) => element.contentWindow.DotnetBrowserEditor.setCode(code), nativeProgram));
+        const expandedProgram = keyboardProgram.replace("Keyboard workspace", "Expanded editor");
+        assert.ok(await iframe.evaluate((element, code) => element.contentWindow.DotnetBrowserEditor.setCode(code), expandedProgram));
         assert.ok(await run.evaluate(button => {
             button.click();
             return button.disabled;
         }), "Run must disable immediately when compilation is queued");
-        await output.filter({ hasText: "Native fullscreen" }).waitFor();
+        await output.filter({ hasText: "Expanded editor" }).waitFor();
         await frame.locator(readyRunSelector).waitFor();
         assert.ok(await runHasFocus(), "Run must recover focus when the user stays at the run status");
-        const nativeOutput = await output.textContent();
-        await codeField.focus();
+        const expandedOutput = await output.textContent();
+        await dismissSuggestions();
+        await checkExpanded(native);
         await page.keyboard.press("Escape");
         assert.ok(await runHasFocus(), "Escape must focus Run while the editor is fullscreen");
-        await checkExpanded();
+        await checkExpanded(native);
         await page.keyboard.press("Escape");
         await checkCollapsed();
         await waitForLayout(true);
         assert.ok(await iframe.evaluate((element, before) => element.contentDocument === before, compilerDocument),
             "Toggling fullscreen must retain the live compiler document");
         await compilerDocument.dispose();
-        assert.equal(await editorCode(), nativeProgram);
-        assert.equal(await output.textContent(), nativeOutput);
+        assert.equal(await editorCode(), expandedProgram);
+        assert.equal(await output.textContent(), expandedOutput);
 
         await page.setViewportSize({ width: 390, height: 844 });
         await waitForLayout(true);
         await verifyControlsLayout();
         assert.ok((await editorPane.boundingBox()).height > 256,
             "The normal mobile code viewport must be taller than 256 px");
-        await workspace.evaluate(element => {
-            element.requestFullscreen = () => Promise.reject(new DOMException("Fullscreen denied for test", "NotAllowedError"));
+        await page.evaluate(() => {
+            if (navigator.keyboard?.lock) {
+                navigator.keyboard.lock = () => Promise.reject(new DOMException("Keyboard lock denied for test", "NotAllowedError"));
+            }
         });
         await fullscreen.click();
-        await checkExpanded();
+        await checkExpanded(false);
         await waitForLayout(true);
         assert.equal(await workspace.getAttribute("aria-modal"), "true");
-        assert.equal(await page.evaluate(() => document.fullscreenElement), null);
+        await dismissSuggestions();
+        await checkExpanded(false);
 
         assert.ok(await iframe.evaluate((element, code) => element.contentWindow.DotnetBrowserEditor.setCode(code), diagnosticProgram));
         await run.click();
@@ -840,8 +870,8 @@ async function verifyEmbeddedWorkspace(browser) {
         const fullscreenOutput = await output.textContent();
         await codeField.focus();
         await page.keyboard.press("Escape");
-        assert.ok(await runHasFocus(), "Escape must focus Run in the viewport fallback");
-        await checkExpanded();
+        assert.ok(await runHasFocus(), "Escape must focus Run in the mobile expanded editor");
+        await checkExpanded(false);
         await page.keyboard.press("Escape");
         await checkCollapsed();
         await waitForLayout(true);
@@ -851,8 +881,7 @@ async function verifyEmbeddedWorkspace(browser) {
         await page.reload({ waitUntil: "domcontentloaded" });
         await openLessonCompiler(page);
         assert.equal(await editorCode(), inputProgram, "Fullscreen edits must survive a page reload");
-        console.log("Embedded editor: checked larger normal editor with console below, " + (nativeFullscreen ? "native fullscreen, " : "") +
-            "viewport fallback, draft, Ctrl+Enter, Escape, autocomplete and ReadLine");
+        console.log("Embedded editor: checked console layout in normal and expanded views, draft, Ctrl+Enter, Escape, autocomplete and ReadLine");
     } finally {
         await page.close();
     }

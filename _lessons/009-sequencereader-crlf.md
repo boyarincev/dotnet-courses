@@ -216,3 +216,5 @@ return found;
 </section>
 
 После зачёта открой [квиз урока №9]({{ '/courses/csharp-dotnet-9-11/quiz/' | relative_url }}?through=9).
+
+В [уроке №10]({{ '/courses/csharp-dotnet-9-11/lessons/010-pipereader-json-async/' | relative_url }}) используем `SequenceReader<byte>` прямо в асинхронном методе и передадим тело сообщения десериализатору.

@@ -247,3 +247,5 @@ return headerReady;
 После зачёта открой [квиз урока №8]({{ '/courses/csharp-dotnet-9-11/quiz/' | relative_url }}?through=8).
 
 В [бонусном уроке №9]({{ '/courses/csharp-dotnet-9-11/lessons/009-sequencereader-crlf/' | relative_url }}) найдём границу заголовка в полученном `ReadOnlySequence<byte>`, даже если разделитель лежит на стыке сегментов.
+
+В [уроке №10]({{ '/courses/csharp-dotnet-9-11/lessons/010-pipereader-json-async/' | relative_url }}) выберем позицию для `AdvanceTo`, с которой десериализатор начнёт читать JSON-тело.

@@ -203,7 +203,7 @@ return limits.TryGetValue(route, out limit);
 
 ## Проверь себя после задания {#lesson-self-check}
 
-- Какой тип выводит компилятор для `TFallbackKey` в вызове `TryReadLimit` из метода `Check`? Почему этот вызов требует `allows ref struct`?
+- В методе `Check` аргумент `fallback` имеет тип `ReadOnlySpan<char>`. Какой тип выведет компилятор для параметра `TFallbackKey` при вызове `TryReadLimit`? Почему здесь нужен `allows ref struct`?
 - Основной маршрут найден с лимитом `0`, запасной — с лимитом `120`. Какие значения `bool` и `limit` вернёт `TryReadLimit`, если переходить к запасному поиску при `limit == 0`?
 
 </section>

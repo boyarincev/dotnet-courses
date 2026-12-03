@@ -219,7 +219,7 @@ return null;
 ## Проверь себя после задания {#lesson-self-check}
 
 - Как в `ReadMessageAsync` сохранить тип сообщения после `AdvanceTo`? Почему опасно сохранить для этого срез прежнего буфера?
-- Что произойдёт в `ReadNumberAsync` на входе `N42`, если завершить первое чтение на `read.Buffer.Start`? Какие байты тогда получит десериализатор?
+- В [примере `ReadNumberAsync`](#snippet-full-program) на входе `N42` байт `N` — заголовок. Какие байты получит `DeserializeAsync<int>`, если завершить первое чтение на `read.Buffer.Start`? Чем завершится десериализация?
 
 </section>
 

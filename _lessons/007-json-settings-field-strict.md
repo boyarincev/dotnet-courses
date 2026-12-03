@@ -215,8 +215,8 @@ return JsonSerializer.Deserialize<QueueSettings>(json) ?? new QueueSettings();
 
 ## Проверь себя после задания {#lesson-self-check}
 
-- В `QueueSettings` после `settings.Name = "  NOTIFY  "` что хранится в поле, на которое ссылается `field`?
-- Какие проверки в `Main` обнаружат, что `Read` вызывает `Deserialize` без строгих настроек, даже если сеттер работает верно?
+- Предположи, что разработчик перенёс нормализацию имени очереди из сеттера `Name` в метод `Read`. Какое значение теперь вернёт `settings.Name` после прямого присваивания `settings.Name = "  NOTIFY  "`? Какая проверка отличит эту версию от исходной?
+- В [проверках `Main`](#practice-program) найди два JSON-документа, на которых замена `JsonSerializerOptions.Strict` настройками по умолчанию изменит результат. Что обнаружит каждый из этих входов?
 
 </section>
 

@@ -30,7 +30,7 @@
 <p id="quiz-feedback" role="status"></p>
 <template id="quiz-lesson-links">
   {% for lesson in include.lessons %}
-  <a data-lesson="{{ lesson.lesson_number }}" href="{{ lesson.url | relative_url }}"{% if lesson.bonus_route %} data-bonus-route="{{ include.course_url | relative_url }}#{{ lesson.bonus_route | escape }}"{% endif %}></a>
+  <a data-lesson="{{ lesson.lesson_number }}" href="{{ lesson.url | relative_url }}"></a>
   {% endfor %}
 </template>
 <template id="quiz-question-template">

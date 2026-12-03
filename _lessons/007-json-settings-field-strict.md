@@ -222,4 +222,4 @@ return JsonSerializer.Deserialize<QueueSettings>(json) ?? new QueueSettings();
 
 После зачёта открой [квиз урока №7]({{ '/courses/csharp-dotnet-9-11/quiz/' | relative_url }}?through=7).
 
-Здесь `Deserialize` получает весь текст сразу. В [бонусном уроке №8]({{ '/courses/csharp-dotnet-9-11/lessons/008-pipereader-advance-to/' | relative_url }}) разберём, как сохранить часть сообщения, пока остальные байты ещё поступают. Если уже работал с сегментированными буферами, [выбери, какие темы повторить перед чтением JSON из канала]({{ '/courses/csharp-dotnet-9-11/' | relative_url }}#segmented-input).
+Здесь `Deserialize` получает весь текст сразу. В [бонусном уроке №8]({{ '/courses/csharp-dotnet-9-11/lessons/008-pipereader-advance-to/' | relative_url }}) разберём, как сохранить часть сообщения, пока остальные байты ещё поступают.

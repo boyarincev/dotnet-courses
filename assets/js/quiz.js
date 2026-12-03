@@ -152,8 +152,8 @@
         .sort((left, right) => Number(left.dataset.lesson) - Number(right.dataset.lesson))[0];
       if (next) {
         const link = document.getElementById("quiz-next-lesson");
-        link.href = next.dataset.bonusRoute || next.href;
-        link.textContent = next.dataset.bonusRoute ? "Выбрать продолжение курса" : "Следующий урок";
+        link.href = next.href;
+        link.textContent = "Следующий урок";
       }
     } else if (todayQuiz) {
       title.textContent = "Повторить сегодня";

@@ -30,6 +30,31 @@ h1,h2,h3{line-height:1.2;letter-spacing:-.045em}h1{font-size:clamp(35px,6vw,60px
 .eyebrow a,.question-meta a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:750px){.course-grid{grid-template-columns:1fr}.course-card{padding:18px 20px}.course-nav{gap:4px 8px}}
 
+.course-outcomes {
+  margin: 0 0 24px;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--primary);
+  border-radius: 16px;
+  background: var(--light);
+}
+.course-outcomes h2 { margin: 0 0 18px; }
+.course-outcomes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 18px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.course-outcomes li {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  line-height: 1.55;
+}
+.course-outcomes strong { display: block; margin-bottom: 4px; }
+.course-outcomes code { overflow-wrap: anywhere; }
+
 .course-overview .features{margin-bottom:16px}
 .page-disclosure{margin:10px 0;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 .page-disclosure>summary{padding:12px 16px;border-radius:inherit;scroll-margin-top:16px}

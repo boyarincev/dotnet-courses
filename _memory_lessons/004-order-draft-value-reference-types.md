@@ -104,13 +104,6 @@ struct: original amount = 150, draft amount = 120, original IDs = [SKU-1, SKU-2]
 оригинал [исходная сумма | ItemIds] --+
 черновик [новая сумма    | ItemIds] --+--> список из 2 позиций
 ~~~
-
-Если сохранить исходное значение `Order` в элементе массива или в поле объекта класса, место для полей структуры будет частью массива или содержащего объекта. Список по-прежнему достижим через поле `ItemIds`. Схема показывает, что получится, если оба места заполнить из одного исходного заказа. [Семантика полей и элементов массива](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/variables#92-variable-categories) · [Семантика значимых типов](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/structs#1682-value-semantics)
-
-~~~text
-orders  --> объект Order[]   [0]    [Amount | ItemIds] --+
-request --> объект OrderForm  Order [Amount | ItemIds] --+--> общий List<string>
-~~~
 {: #order-storage }
 
 ## Напиши код сам · ALLOC-TASK-004 {#lesson-task}
@@ -214,8 +207,8 @@ return original;
 
 ## Проверь себя после задания {#lesson-self-check}
 
-- Один `Order` сохранили в `orders[0]` и в поле `request.Order`, как [на схеме](#order-storage). Что увидит код, читающий `request.Order`, после изменения `orders[0].Amount` и вызова `orders[0].ItemIds.Add("SKU-3")`?
-- Список содержит изменяемые объекты позиций вместо строк. Что произойдёт с оригиналом, если создать новый список из тех же элементов и изменить поле объекта внутри черновика?
+- Какие позиции останутся в `originalStruct.ItemIds` и какие будут в `draftStruct.ItemIds`, если в [примере](#snippet-order-draft) вместо `draftStruct.ItemIds.Add("SKU-2")` выполнить `draftStruct.ItemIds = ["SKU-2"]`? Почему?
+- Представь, что вместо строк список хранит экземпляры класса `OrderItem` с изменяемым полем количества. Что произойдёт с оригиналом, если создать новый список из тех же элементов и изменить количество у одной позиции в черновике?
 
 </section>
 

@@ -110,7 +110,7 @@ struct: original amount = 150, draft amount = 120, original IDs = [SKU-1, SKU-2]
 
 Реализуй `static Order CreateDraft(Order original)`. `original.ItemIds` всегда содержит список, в том числе пустой. Верни заказ с исходной суммой и отдельным изменяемым списком. Сохрани все коды товаров в исходном порядке. Один код может встречаться в нескольких позициях. Когда в черновике меняют сумму, заменяют код или добавляют позицию, исходный заказ должен сохранить свои данные.
 
-У нового списка могут быть те же строки. Их [содержимое после создания неизменно](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/#immutability-of-strings).
+В отдельный список черновика достаточно скопировать ссылки на строки. Тогда первые элементы обоих списков ссылаются на один и тот же объект `string`, например на строку `"SKU-2"`. [Строки неизменяемы](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/#immutability-of-strings). Присваивание `draft.ItemIds[0] = "SKU-9"` заменит ссылку только в списке черновика. В `original.ItemIds[0]` останется `"SKU-2"`.
 
 <details><summary>Необязательная подсказка</summary><p>Перегрузка <code>List(IEnumerable&lt;T&gt; collection)</code> создаёт список с элементами переданной коллекции. <a href="https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.-ctor?view=net-10.0#overloads">Конструкторы List&lt;T&gt;</a></p></details>
 

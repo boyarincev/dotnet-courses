@@ -381,6 +381,34 @@ async function verifyReviewToday(browser, course) {
     }
 }
 
+async function verifyFormattedPrompt(browser) {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    try {
+        await page.clock.setFixedTime(now);
+        await openQuiz(page, memoryCourse, "?through=4");
+        const row = question(page, "ALLOC-001-Q08");
+        const prompt = row.locator(".quiz-prompt");
+        const code = prompt.locator("pre code");
+        await code.waitFor();
+        assert.match(await prompt.getByRole("heading").innerText(), /List<string>/);
+        assert.equal((await code.textContent()).trim(), [
+            "var previousIds = original.ItemIds;",
+            "var draft = original;",
+            'draft.ItemIds = new List<string> { "B" };',
+        ].join("\n"));
+        assert.ok(await code.locator("span").count() > 0, "C# tokens are highlighted");
+        const followup = prompt.locator("p").last();
+        assert.match(await followup.innerText(), /previousIds/);
+        assert.ok(await followup.evaluate(p => Boolean(
+            p.compareDocumentPosition(p.parentElement.querySelector("pre")) & Node.DOCUMENT_POSITION_PRECEDING
+        )), "The question follows the code block");
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+        assert.ok(await referenceAnswer(row).isHidden());
+    } finally {
+        await page.close();
+    }
+}
+
 async function verifyQuestionBank(browser) {
     const pageContext = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     try {
@@ -712,6 +740,7 @@ async function verify() {
         await verifyLessonQuiz(browser, memoryCourse, 1);
         await verifyReviewToday(browser, mainCourse);
         await verifyReviewToday(browser, memoryCourse);
+        await verifyFormattedPrompt(browser);
         await verifyQuestionBank(browser);
         await verifyBackup(browser, backup);
         console.log("Quiz: verified lesson completion and export, daily queues, bank filters and course backup");

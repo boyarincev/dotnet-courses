@@ -186,7 +186,15 @@
       const lessonLink = lessons.find(link => Number(link.dataset.lesson) === Number(question.lesson_number))?.cloneNode();
       if (lessonLink) lessonLink.textContent = lessonLabel;
       box.querySelector(".question-meta").append(lessonLink ?? lessonLabel, " · " + question.id + " · " + question.tag);
-      title.textContent = question.prompt;
+      const prompt = document.getElementById("quiz-prompt-" + question.id)?.content.cloneNode(true);
+      const introduction = prompt?.firstElementChild;
+      if (introduction?.tagName === "P") {
+        title.replaceChildren(...introduction.childNodes);
+        introduction.remove();
+        title.after(prompt);
+      } else {
+        title.textContent = question.prompt;
+      }
       input.id = "answer-" + question.id;
       label.htmlFor = input.id;
       hint.id = "rating-hint-" + question.id;

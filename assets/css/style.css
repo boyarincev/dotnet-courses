@@ -101,7 +101,13 @@ html.lesson-editor-expanded{overflow:hidden}
 .lesson-jump-nav a{text-decoration:underline;text-underline-offset:3px}
 
 /* Quiz and course review */
-.question h2{overflow-wrap:anywhere}
+.quiz-prompt{overflow-wrap:anywhere}
+.quiz-prompt p{line-height:1.55}
+.quiz-prompt code:not(pre code){font:.9em ui-monospace,Consolas,monospace;background:var(--light);padding:.1em .3em;border-radius:4px}
+.quiz-prompt pre{max-width:100%;overflow:auto;margin:12px 0;padding:14px 16px;border:1px solid var(--code-border);border-radius:8px;background:var(--code);color:#e3edf0;font:14px/1.6 ui-monospace,Consolas,monospace}
+.quiz-prompt pre code{font:inherit}
+.quiz-prompt pre .k,.quiz-prompt pre .kt,.quiz-prompt pre .kd{color:#93caff}
+.quiz-prompt pre .s,.quiz-prompt pre .s2{color:#b4e5ac}
 .quiz-toolbar{margin-top:14px}
 #quiz-filter-control{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
 #quiz-filter{max-width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}

@@ -33,10 +33,19 @@
   <a data-lesson="{{ lesson.lesson_number }}" href="{{ lesson.url | relative_url }}"></a>
   {% endfor %}
 </template>
+{% for question in include.questions %}
+  {% if question.prompt contains '`' %}
+<template id="quiz-prompt-{{ question.id | escape }}">
+{{ question.prompt | markdownify }}
+</template>
+  {% endif %}
+{% endfor %}
 <template id="quiz-question-template">
   <article class="question">
     <div class="question-meta"></div>
-    <h2 data-question-title tabindex="-1"></h2>
+    <div class="quiz-prompt">
+      <h2 data-question-title tabindex="-1"></h2>
+    </div>
     <p class="muted" data-question-due hidden></p>
     <label>Твой ответ</label>
     <textarea rows="4" autocomplete="off"></textarea>

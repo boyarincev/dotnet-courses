@@ -55,6 +55,8 @@ Console.WriteLine(Sum(10, 20, 30)); // 60. Три числа образуют о
 
 Тот же `Sum` принимает готовый срез. Открой в браузерном редакторе пример с `ReadOnlySpan<int>`. В `Main` объяви массив `int[] values = [99, 10, 20, 30, 100];`. Замени три аргумента `Sum` одним срезом `values.AsSpan(start: 1, length: 3)`. Срез начинается со второго элемента и содержит три числа. После повторного запуска сумма по-прежнему будет `60`. [Сигнатура AsSpan для массива](<https://learn.microsoft.com/en-us/dotnet/api/system.memoryextensions.asspan?view=net-9.0#system-memoryextensions-asspan-1(-0()-system-int32-system-int32)>)
 
+В [уроке курса о памяти]({{ '/courses/memory/lessons/005-array-slices-span/' | relative_url }}#snippet-buffer-window) сравнишь запись через срез массива с записью в отдельную копию тех же чисел.
+
 В следующем примере `Analyze` принимает два вида данных. Заголовок передаём отдельным аргументом, а последующие метки входят в один параметр `params IEnumerable<string>`.
 
 ```csharp

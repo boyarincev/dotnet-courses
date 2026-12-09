@@ -241,3 +241,40 @@
     Какой вариант подходит и почему порядок действий влияет на результат, хотя через оба среза читается `A17`?
   answer: |-
     Подходит второй. Сначала `AsSpan()` открывает доступ к символам `row`, а диапазон выбирает первые три из них. В первом варианте диапазон применён к `string`. Для этих трёх символов он создаёт отдельную строку `"A17"`, и уже её символы видны через `a`.
+- id: ALLOC-006-Q01
+  lesson_number: 7
+  topic: ALLOC-006
+  tag: 'Импорт · формат суммы'
+  type: исправление ошибки
+  available_from: '2026-12-09'
+  prompt: |-
+    В файле заказов сумма допускает знак в начале и точку в дробной части. Пробелы и разделители групп цифр запрещены. Импортёр передаёт последнее поле записи `A7;paid;1,250` как `ReadOnlySpan<char> field`.
+
+    ```csharp
+    bool ok = decimal.TryParse(field, NumberStyles.Number,
+        CultureInfo.InvariantCulture, out decimal amount);
+    ```
+
+    Какие значения получат `ok` и `amount`? Как изменить вызов, чтобы он соблюдал формат файла и по-прежнему принимал `-12.50`?
+  answer: |-
+    `ok` получит `true`, а `amount` — `1250m`. Стиль NumberStyles.Number разрешает разделители групп, и для InvariantCulture таким разделителем служит запятая. Передай NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint вместо NumberStyles.Number и сохрани InvariantCulture. Теперь «1,250» будет отклонено, а «-12.50» разберётся как `-12.50m`.
+- id: ALLOC-006-Q02
+  lesson_number: 7
+  topic: ALLOC-006
+  tag: 'Импорт · журнал отклонённых сумм'
+  type: анализ кода
+  available_from: '2026-12-09'
+  prompt: |-
+    Импортёр читает поле суммы как `ReadOnlySpan<char> field` и использует тот же буфер для следующей записи. Корректные суммы, включая ноль, он сохраняет в `List<decimal> amounts`, а исходный текст ошибочных полей — в `List<string> rejected` для отчёта. Переменная `style` хранит флаги `NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint`.
+
+    ```csharp
+    decimal.TryParse(field, style, CultureInfo.InvariantCulture, out decimal amount);
+    if (amount == 0m)
+        rejected.Add(field.ToString());
+    else
+        amounts.Add(amount);
+    ```
+
+    Придут два поля подряд, `0.00` и `oops`. Как исправить код, чтобы оба попали по назначению? Для какого поля понадобится копия символов?
+  answer: |-
+    Сохрани возвращённый `bool` и проверь его в условии `if`. При успехе добавь `amount` в `amounts`. Для «0.00» там окажется число 0. При ошибке TryParse тоже запишет ноль в amount, но вернёт `false`. В этой ветке вызови `rejected.Add(field.ToString())`, чтобы сохранить текст «oops» до перезаписи буфера.

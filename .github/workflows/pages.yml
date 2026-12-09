@@ -98,6 +98,21 @@ jobs:
         if: contains(fromJSON(steps.lesson_checks.outputs.lessons), '_memory_lessons/002-benchmarkdotnet-memory-diagnoser.md')
         timeout-minutes: 5
         run: node _browser/verify_benchmark.cjs
+      - name: Package the ALLOC-R01 benchmark project
+        working-directory: assets/labs/alloc-r01
+        run: python3 -m zipfile -c ../alloc-r01.zip AllocR01.csproj Program.cs CandidateParser.cs
+      - name: Check the ALLOC-R01 download
+        if: contains(fromJSON(steps.lesson_checks.outputs.lessons), '_memory_lessons/008-import-allocation-lab.md')
+        run: |
+          project="$RUNNER_TEMP/alloc-r01"
+          python3 -m zipfile -e assets/labs/alloc-r01.zip "$project"
+          cd "$project"
+          # Reuse the published baseline to exercise the student's method slot.
+          sed -i 's/throw new NotImplementedException();/return RouteBenchmarks.CountViaSplit(rows, thresholdMs);/' CandidateParser.cs
+          dotnet run -c Release -- --check
+          dotnet run -c Release --no-build -- --list flat > methods.txt
+          grep -Fxq 'RouteBenchmarks.ViaSplit' methods.txt
+          grep -Fxq 'RouteBenchmarks.Candidate' methods.txt
       - name: Build browser compilers with a cache miss
         if: steps.lesson_checks.outputs.rebuild_compilers != ''
         env:

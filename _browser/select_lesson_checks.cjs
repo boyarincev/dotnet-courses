@@ -32,7 +32,8 @@ function selectFromDiff(lessons, diff) {
       return all(lessons, "Deleted, renamed or changed-type path: " + JSON.stringify(file));
     }
 
-    const matching = lessons.filter(lesson => lesson.path === file || (lesson.adapter && `assets/js/${lesson.adapter}` === file));
+    const lessonPath = file.startsWith("assets/labs/alloc-r01/") ? "_memory_lessons/008-import-allocation-lab.md" : file;
+    const matching = lessons.filter(lesson => lesson.path === lessonPath || (lesson.adapter && `assets/js/${lesson.adapter}` === file));
     if (matching.length) {
       for (const lesson of matching) selected.add(lesson.path);
     } else if (!contentOnlyPaths.has(file)) {

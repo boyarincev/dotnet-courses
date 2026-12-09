@@ -177,6 +177,6 @@ return decimal.TryParse(row[(lastSeparator + 1)..], NumberStyles.Number, Culture
 
 Пока следующий метод принимает `ReadOnlySpan<char>`, ему можно передать выбранные символы исходной строки. `decimal.TryParse` сразу возвращает результат разбора через `out decimal`. Если журналу нужна самостоятельная строка с исходным написанием суммы, [`field.ToString()` создаст строку из символов этого среза](https://learn.microsoft.com/en-us/dotnet/api/system.readonlyspan-1.tostring?view=net-10.0). Такую же границу полезно замечать в других API. Например, при [поиске пути в словаре]({{ '/courses/csharp-dotnet-9-11/lessons/005-dictionary-alternate-lookup/' | relative_url }}#snippet-full-program) ключ для поиска тоже можно передать срезом.
 
-В задании `Assert` проверяют значения и обработку ошибок. При проверке собственного решения отдельно посмотри, не появились ли `Split`, `Substring` или `ToString` на пути от входной записи до `TryParse`. В ближайшем закреплении сравним варианты разбора по числу выделенных байтов.
+В задании `Assert` проверяют значения и обработку ошибок. При проверке собственного решения отдельно посмотри, не появились ли `Split`, `Substring` или `ToString` на пути от входной записи до `TryParse`. В [уроке закрепления]({{ '/courses/memory/lessons/008-import-allocation-lab/' | relative_url }}#measure-batch) сравним варианты разбора по числу выделенных байтов.
 
 [Пройти квиз седьмого урока]({{ '/courses/memory/quiz/' | relative_url }}?through=7).

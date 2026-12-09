@@ -19,7 +19,9 @@ browser_start_snippet: paid-field
 
 ## Как выделить и сравнить поле
 
-Вызов `row.AsSpan()` даёт доступ для чтения к символам строки `row`. Сигнатура этой перегрузки — [`public static ReadOnlySpan<char> AsSpan(this string? text)`](<https://learn.microsoft.com/en-us/dotnet/api/system.memoryextensions.asspan?view=net-10.0#system-memoryextensions-asspan(system-string)>). В [прошлом уроке]({{ '/courses/memory/lessons/005-array-slices-span/' | relative_url }}#snippet-buffer-window) запись через `Span<int>` меняла массив. Здесь писать через срез нельзя. Если источником служит изменяемый массив `char[]`, его владелец всё ещё может изменить символы, и это будет видно через срез. В задании ты проверишь именно этот случай.
+Вызов `row.AsSpan()` даёт доступ для чтения к символам строки `row`. Сигнатура этой перегрузки — [`public static ReadOnlySpan<char> AsSpan(this string? text)`](<https://learn.microsoft.com/en-us/dotnet/api/system.memoryextensions.asspan?view=net-10.0#system-memoryextensions-asspan(system-string)>). [`ArraySegment<char>`]({{ '/courses/memory/lessons/005-array-slices-span/' | relative_url }}#span-or-arraysegment) требует `char[]`, поэтому взять через него участок самой строки без копирования нельзя.
+
+Через `ReadOnlySpan<char>` можно только читать символы. Если источником служит изменяемый массив `char[]`, его владелец всё ещё может изменить символы, и это будет видно через срез. В задании ты проверишь именно этот случай.
 
 `ReadOnlySpan<char>` — [тип `ref struct`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/ref-struct). Для нашего импортёра это означает, что срез можно передать следующему методу, а сохранить его в поле обычного класса компилятор не позволит. Сами символы при этом остаются в строке.
 

@@ -419,7 +419,11 @@ html.course-editor-embedded .compiler-diagnostic-line {
   box-shadow: inset 2px 0 var(--editor-error);
 }
 
-/* Console.ReadLine creates the prompt and input with inline upstream colors. */
+/* The compiler sets inline colors on program output and Console.ReadLine controls. */
+html.course-editor-embedded #output pre.interactive-output {
+  color: inherit !important;
+}
+
 html.course-editor-embedded #output .interactive-output > span {
   color: var(--editor-muted) !important;
 }

@@ -607,6 +607,12 @@ async function verifyCodeMirrorFallback(browser) {
         await output.waitFor();
         assert.equal(await feedback.textContent(), "", await output.textContent());
         assert.deepEqual(await output.locator("pre").allTextContents(), ["Plain editor draft\n"]);
+        for (const colorScheme of ["light", "dark"]) {
+            await page.emulateMedia({ colorScheme });
+            assert.ok(await output.locator("pre").evaluate(line =>
+                getComputedStyle(line).color === getComputedStyle(line.closest("#output")).color),
+            `Program output must use the console text color in ${colorScheme} mode`);
+        }
 
         const offset = "\n".repeat(60);
         await editor.fill(offset + diagnosticProgram);

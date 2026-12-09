@@ -224,3 +224,5 @@ return null;
 </section>
 
 После зачёта открой [квиз урока №10]({{ '/courses/csharp-dotnet-9-11/quiz/' | relative_url }}?through=10).
+
+В [бонусном уроке №11]({{ '/courses/csharp-dotnet-9-11/lessons/011-utf8jsonreader-status/' | relative_url }}) прочитаем из готового JSON-тела одно свойство по имени и уровню вложенности.

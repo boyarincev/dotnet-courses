@@ -21,8 +21,6 @@ browser_start_snippet: paid-field
 
 Вызов `row.AsSpan()` даёт доступ для чтения к символам строки `row`. Сигнатура этой перегрузки — [`public static ReadOnlySpan<char> AsSpan(this string? text)`](<https://learn.microsoft.com/en-us/dotnet/api/system.memoryextensions.asspan?view=net-10.0#system-memoryextensions-asspan(system-string)>). В [прошлом уроке]({{ '/courses/memory/lessons/005-array-slices-span/' | relative_url }}#snippet-buffer-window) запись через `Span<int>` меняла массив. Здесь писать через срез нельзя. Если источником служит изменяемый массив `char[]`, его владелец всё ещё может изменить символы, и это будет видно через срез. В задании ты проверишь именно этот случай.
 
-Можно ли использовать `ArraySegment<char>`? Для датчика из прошлого урока [`ArraySegment<int>`](https://learn.microsoft.com/en-us/dotnet/api/system.arraysegment-1?view=net-10.0#remarks) тоже подошёл бы. Сегмент задаёт участок массива без копирования элементов. Здесь исходные данные уже лежат в `string`. Чтобы передать их как `ArraySegment<char>`, пришлось бы скопировать символы в `char[]`. Параметр `ReadOnlySpan<char>` принимает и срез строки, и участок массива символов.
-
 `ReadOnlySpan<char>` — [тип `ref struct`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/ref-struct). Для нашего импортёра это означает, что срез можно передать следующему методу, а сохранить его в поле обычного класса компилятор не позволит. Сами символы при этом остаются в строке.
 
 ~~~text

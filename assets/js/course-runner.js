@@ -672,6 +672,13 @@
     document.addEventListener("fullscreenchange", () => {
       if (nativeFullscreen && document.fullscreenElement !== workspace) setExpanded(false);
     });
+    workspace.addEventListener("click", async event => {
+      const link = event.target.closest("a[href^='#']");
+      if (!expanded || !link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      await toggleExpanded();
+      if (!expanded) location.assign(link.href);
+    });
     document.addEventListener("keydown", handleEscape);
     frame.addEventListener("load", connectFrame);
     connectFrame();

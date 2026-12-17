@@ -28,10 +28,50 @@
     return storage.records(questions.map(question => question.id));
   }
 
-  function dueQuestions(engine, now) {
-    const questions = availableQuestions(engine, now);
-    const records = recordsFor(questions);
-    return questions.filter(question => engine.due(records[question.id], now));
+  function watchReviews(engine, render) {
+    let timer;
+    function refresh() {
+      clearTimeout(timer);
+      const now = new Date();
+      const questions = availableQuestions(engine, now);
+      const records = recordsFor(questions);
+      const due = [];
+      let nextAt = Infinity;
+      for (const question of questions) {
+        const record = records[question.id];
+        if (!record?.card) continue;
+        if (engine.due(record, now)) {
+          due.push(question);
+        } else {
+          const time = new Date(record.card.dueAt).getTime();
+          if (time > now && time < nextAt) nextAt = time;
+        }
+      }
+      if (Number.isFinite(nextAt)) {
+        // Long FSRS intervals can exceed the signed 32-bit timeout limit.
+        timer = setTimeout(refresh, Math.min(nextAt - Date.now(), 2_147_483_647));
+      }
+      render(due, nextAt);
+    }
+
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refresh();
+    });
+    window.addEventListener("storage", event => {
+      if (storage.changed(event.key)) refresh();
+    });
+    refresh();
+    return refresh;
+  }
+
+  function emptyReviewMessage(nextAt) {
+    const message = "Сейчас повторений нет.";
+    if (!Number.isFinite(nextAt)) return message;
+    return message + (nextAt - Date.now() <= 60_000
+      ? " Ближайшее — в течение минуты."
+      : " Ближайшее — " + dateFormat.format(nextAt) + ".");
   }
 
   function completedLesson(number) {
@@ -39,19 +79,18 @@
   }
 
   function initCourseReview(engine) {
-    const status = courseReview.querySelector("[data-course-review-status]");
+    const message = courseReview.querySelector("[data-course-review-message]");
     const action = courseReview.querySelector("[data-course-review-action]");
-    const refresh = () => {
-      const count = dueQuestions(engine, new Date()).length;
-      status.textContent = count ? "Вопросов к повторению: " + count : "На сегодня повторений нет";
+    const inline = courseReview.closest(".course-nav");
+    const plural = new Intl.PluralRules("ru");
+    const forms = {one: "вопрос", few: "вопроса", many: "вопросов"};
+    const refresh = watchReviews(engine, (due, nextAt) => {
+      const count = due.length;
+      message.textContent = count === 0 ? emptyReviewMessage(nextAt)
+        : inline ? "" : "Вопросов к повторению: " + count;
+      if (inline && count) action.textContent = `Повторить ${count} ${forms[plural.select(count)]}`;
       action.hidden = count === 0;
       courseReview.hidden = false;
-    };
-
-    window.addEventListener("pageshow", refresh);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("storage", event => {
-      if (storage.changed(event.key)) refresh();
     });
 
     if (document.getElementById("course-backup")) {
@@ -69,7 +108,6 @@
         }
       });
     }
-    refresh();
     return refresh;
   }
 
@@ -277,10 +315,7 @@
         });
       }
 
-      if (skipQuestion) {
-        skip.hidden = false;
-        skip.addEventListener("click", skipQuestion);
-      }
+      if (skipQuestion) skip.addEventListener("click", skipQuestion);
       showStatus(record);
       updateRatingAvailability();
       renderHistory(history, record?.history);
@@ -349,28 +384,37 @@
       return questions.filter(question => !latestAnswer(records[question.id]));
     }
 
-    let queue = lessonQuiz ? unanswered(lessonQuestions) : dueQuestions(engine, new Date());
+    let queue = lessonQuiz ? unanswered(lessonQuestions) : [];
+    let refreshReviews;
+
+    function updateReviews(due, nextAt) {
+      const dueIds = new Set(due.map(question => question.id));
+      // A grade in another tab must not discard an answer being typed here.
+      if (queue.length && !dueIds.has(queue[0].id) && root.querySelector("textarea")?.value) return;
+      queue = queue.filter(question => dueIds.has(question.id));
+      const queued = new Set(queue.map(question => question.id));
+      queue.push(...due.filter(question => !queued.has(question.id)));
+      renderQueue(nextAt);
+    }
 
     function afterAnswer() {
       queue.shift();
       if (todayQuiz) {
-        const due = dueQuestions(engine, new Date());
-        const dueIds = new Set(due.map(question => question.id));
-        queue = queue.filter(question => dueIds.has(question.id));
-        const queued = new Set(queue.map(question => question.id));
-        queue.push(...due.filter(question => !queued.has(question.id)));
+        refreshReviews();
       } else {
         queue = unanswered(queue);
+        renderQueue();
       }
-      renderQueue(true);
+      focusQueue();
     }
 
     function skipQuestion() {
       queue.push(queue.shift());
-      renderQueue(true);
+      renderQueue();
+      focusQueue();
     }
 
-    function renderQueue(focus = false) {
+    function renderQueue(nextAt) {
       const finishedLesson = lessonQuiz && lessonQuestions.length > 0 && queue.length === 0;
       result.hidden = !finishedLesson;
       navigation.hidden = finishedLesson;
@@ -379,21 +423,24 @@
 
       if (queue.length) {
         const question = queue[0];
-        root.replaceChildren(buildQuestion(question, storage.record(question.id), afterAnswer,
-          queue.length > 1 ? skipQuestion : undefined));
+        if (root.firstElementChild?.dataset.questionId !== question.id) {
+          root.replaceChildren(buildQuestion(question, storage.record(question.id), afterAnswer, skipQuestion));
+        }
+        root.querySelector(".quiz-skip").hidden = queue.length === 1;
       } else if (finishedLesson) {
         root.replaceChildren();
       } else {
-        emptyState(todayQuiz ? "На сегодня больше вопросов нет" : "У этого урока пока нет вопросов.");
-      }
-
-      if (focus) {
-        const target = root.querySelector("[data-question-title]") ?? (finishedLesson ? result.querySelector("h2") : back);
-        target.focus();
+        emptyState(todayQuiz ? emptyReviewMessage(nextAt) : "У этого урока пока нет вопросов.");
       }
     }
 
-    renderQueue();
+    function focusQueue() {
+      const target = root.querySelector("[data-question-title]") ?? (result.hidden ? back : result.querySelector("h2"));
+      target.focus();
+    }
+
+    if (todayQuiz) refreshReviews = watchReviews(engine, updateReviews);
+    else renderQueue();
   }
 
   // site.js and the course backup module are deferred as well.

@@ -126,7 +126,9 @@ public static class Program
 - Если ввод пуст, заголовок пуст или CRLF отсутствует, заверши чтение, отметив весь буфер обработанным, и верни `null`.
 - На успехе заверши первое чтение на границе тела. Закончи работу с `SequenceReader<byte>` до следующего `await`. Передай тот же `PipeReader` в `JsonSerializer.DeserializeAsync<Temperature>` и верни `TelemetryMessage` с типом из заголовка и показанием из JSON. За закрытие `PipeReader` отвечает вызывающий код. [`AdvanceTo` с одной позицией](<https://learn.microsoft.com/en-us/dotnet/api/system.io.pipelines.pipereader.advanceto?view=net-10.0#system-io-pipelines-pipereader-advanceto(system-sequenceposition)>)
 
-`Assert` сравнивают результат и проверяют, сколько байтов осталось в канале. При ревью кода проверь, что поиск выполняется локальным `SequenceReader<byte>` внутри `ReadMessageAsync`, строка заголовка декодируется из всех найденных байтов, даже если они лежат в нескольких сегментах, а десериализатор читает тело прямо из канала.
+В первой проверке граница сегментов проходит внутри слова `Sample`. В первом сегменте лежит `Sam`, во втором — `ple\r\n` и JSON. Метод должен вернуть тип `Sample` целиком. Для этого примера `ByteSegment.Join` из [урока №9]({{ '/courses/csharp-dotnet-9-11/lessons/009-sequencereader-crlf/' | relative_url }}#lesson-task) соединяет два сегмента в одну последовательность, а [`PipeReader.Create`](<https://learn.microsoft.com/en-us/dotnet/api/system.io.pipelines.pipereader.create?view=net-10.0#system-io-pipelines-pipereader-create(system-buffers-readonlysequence((system-byte)))>) открывает её для чтения.
+
+`Assert` сравнивают результат и проверяют, сколько байтов осталось в канале. При ревью кода проверь, что поиск выполняется локальным `SequenceReader<byte>` внутри `ReadMessageAsync`, а десериализатор читает тело прямо из канала.
 
 Открой заготовку и после правки нажми «Запустить текущий код». Для локальной проверки замени `Program.cs` проекта из примера этой программой и выполни `dotnet run`.
 
@@ -143,13 +145,29 @@ using System.Threading.Tasks;
 public readonly record struct Temperature(string Sensor, int Celsius);
 public sealed record TelemetryMessage(string Kind, Temperature Body);
 
+public sealed class ByteSegment : ReadOnlySequenceSegment<byte>
+{
+    private ByteSegment(ReadOnlyMemory<byte> bytes) => Memory = bytes;
+
+    public static ReadOnlySequence<byte> Join(ReadOnlyMemory<byte> first, ReadOnlyMemory<byte> second)
+    {
+        var start = new ByteSegment(first);
+        var end = new ByteSegment(second) { RunningIndex = first.Length };
+        start.Next = end;
+        return new ReadOnlySequence<byte>(
+            startSegment: start, startIndex: 0,
+            endSegment: end, endIndex: second.Length);
+    }
+}
+
 public static class Program
 {
     // BEGIN TASK-010
     private static async Task<TelemetryMessage?> ReadMessageAsync(PipeReader input)
     {
         // Все байты уже доступны, writer завершён. Формат: тип из букв ASCII, CRLF, JSON.
-        // Найди CRLF локальным SequenceReader<byte> и сохрани текст заголовка с учётом регистра.
+        // Найди CRLF локальным SequenceReader<byte>. Прочитай заголовок целиком
+        // с учётом регистра, даже если его буквы лежат в разных сегментах.
         // При пустом вводе, пустом заголовке или отсутствии CRLF отбрось весь буфер и верни null.
         // Заверши чтение вызовом AdvanceTo. На успехе тело должно остаться в канале.
         // Закончи работу с SequenceReader до await и вызови DeserializeAsync<Temperature>
@@ -161,11 +179,14 @@ public static class Program
 
     public static async Task Main()
     {
-        await CheckAsync("Sample\r\n{\"Sensor\":\"roof\",\"Celsius\":-4}",
-            new TelemetryMessage("Sample", new Temperature("roof", -4)), "показание с крыши");
+        var message = ByteSegment.Join(
+            first: "Sam"u8.ToArray(),
+            second: "ple\r\n{\"Sensor\":\"roof\",\"Celsius\":-4}"u8.ToArray());
+        await CheckAsync(PipeReader.Create(message),
+            new TelemetryMessage("Sample", new Temperature("roof", -4)), "заголовок из «Sam» и «ple»");
         await CheckAsync("T\r\n{\"Celsius\":0,\"Sensor\":\"пол\"}",
             new TelemetryMessage("T", new Temperature("пол", 0)), "тип из одной буквы");
-        await CheckAsync("Sample\n{\"Sensor\":\"roof\",\"Celsius\":-4}", null, "LF без CR");
+        await CheckAsync("Sample\r \n{\"Sensor\":\"roof\",\"Celsius\":-4}", null, "между CR и LF стоит пробел");
         await CheckAsync("\r\n{}", null, "пустой заголовок");
         await CheckAsync("", null, "пустой канал");
 
@@ -177,21 +198,29 @@ public static class Program
         var pipe = new Pipe();
         await pipe.Writer.WriteAsync(Encoding.UTF8.GetBytes(wire));
         await pipe.Writer.CompleteAsync();
+        await CheckAsync(pipe.Reader, expected, scenario);
+    }
+
+    private static async Task CheckAsync(PipeReader input, TelemetryMessage? expected, string scenario)
+    {
         try
         {
-            TelemetryMessage? actual = await ReadMessageAsync(pipe.Reader);
+            TelemetryMessage? actual = await ReadMessageAsync(input);
+            if (expected is not null && actual is not null)
+                Assert(actual.Kind == expected.Kind,
+                    $"{scenario}. Ожидался тип «{expected.Kind}», получен «{actual.Kind}».");
             Assert(actual == expected,
                 $"{scenario}. Ожидалось {expected?.ToString() ?? "null"}, " +
                 $"получено {actual?.ToString() ?? "null"}.");
 
-            ReadResult tail = await pipe.Reader.ReadAsync();
+            ReadResult tail = await input.ReadAsync();
             long remaining = tail.Buffer.Length;
-            pipe.Reader.AdvanceTo(tail.Buffer.End);
+            input.AdvanceTo(tail.Buffer.End);
             Assert(remaining == 0, $"{scenario}. После разбора ожидалось 0 байтов, осталось {remaining}.");
         }
         finally
         {
-            await pipe.Reader.CompleteAsync();
+            await input.CompleteAsync();
         }
     }
 

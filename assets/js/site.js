@@ -64,17 +64,20 @@
   const lessonStatus = document.getElementById("lesson-completion-status");
   const lessonQuizLink = document.querySelector("[data-lesson-quiz-link]");
   const lessonInstructions = document.querySelector("[data-lesson-practice-instructions]");
+  const allocationLab = document.querySelector(".allocation-lab");
   const lessonBadges = document.querySelectorAll("[data-lesson-completion-badge]");
   const courseStart = document.querySelector("[data-course-start]");
 
   function refreshProgress() {
     if (lessonStatus) {
       const completed = progress.get("lesson", lessonStatus.dataset.course, lessonStatus.dataset.lesson);
+      const success = allocationLab ? "✓ Код прошёл проверки" : "Урок пройден.";
       const message = completed === null ? "Не удалось прочитать прогресс в этом браузере."
-        : completed ? "Урок пройден." : "Урок ещё не пройден.";
+        : completed ? success : "Урок ещё не пройден.";
       if (lessonStatus.textContent !== message) lessonStatus.textContent = message;
       if (lessonQuizLink) lessonQuizLink.hidden = completed !== true;
       if (lessonInstructions) lessonInstructions.hidden = completed !== false;
+      if (allocationLab) allocationLab.hidden = completed !== true;
     }
 
     lessonBadges.forEach(badge => {

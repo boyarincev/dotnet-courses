@@ -1,5 +1,7 @@
-<div class="notice course-review" data-course-review data-course="{{ include.course }}" data-lesson-numbers="{{ include.lessons | map: 'lesson_number' | join: ',' }}" hidden>
-  <strong data-course-review-status role="status"></strong>
-  <span data-course-review-action hidden><a class="button" href="{{ include.quiz | relative_url }}?review=today">Повторить сегодня</a></span>
+<div class="course-review{% unless include.inline %} notice{% endunless %}" data-course-review data-course="{{ include.course }}" data-lesson-numbers="{{ include.lessons | map: 'lesson_number' | join: ',' }}" hidden>
+  <div data-course-review-status role="status">
+    <span data-course-review-message></span>
+    <a class="button" data-course-review-action href="{{ include.quiz | relative_url }}?review=today" hidden>Повторить сегодня</a>
+  </div>
   <p class="muted" data-course-review-feedback role="status" hidden></p>
 </div>

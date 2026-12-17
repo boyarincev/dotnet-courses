@@ -13,13 +13,13 @@
 {% elsif first_lesson %}
   <a class="button primary" data-course-start="{{ course_id }}" href="{{ first_lesson.url | relative_url }}">Начать с первого урока</a>
 {% endif %}
+  {% include course-review.html course=course_id quiz=quiz_url lessons=sorted_lessons inline=true %}
   <a class="button" href="{{ quiz_url | relative_url }}">Банк вопросов</a>
 {% if include.related %}
   <a class="button" href="{{ include.related | relative_url }}">{{ include.related_label }}</a>
 {% endif %}
 </div>
 {{ include.overview }}
-{% include course-review.html course=course_id quiz=quiz_url lessons=sorted_lessons %}
 {% include course-quiz-assets.html questions=course_questions %}
 <h2 id="course-lessons">Уроки · {{ sorted_lessons.size }}</h2>
 <div class="lessons">

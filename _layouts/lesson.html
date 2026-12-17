@@ -32,7 +32,14 @@ layout: default
     <div class="lesson-practice-status">
       <span id="lesson-completion-status" class="lesson-completion-status" data-course="{{ course_id }}" data-lesson="{{ page.lesson_number }}" role="status">Урок ещё не пройден.</span>
       <span class="lesson-practice-instructions" data-lesson-practice-instructions>Реши задание и запусти код. Для зачёта должны пройти все исходные проверки Assert.</span>
-      {% if lesson_questions.size > 0 %}<a class="button primary" data-lesson-quiz-link href="{{ quiz_url | relative_url }}?through={{ page.lesson_number }}" hidden>Пройти квиз урока</a>{% endif %}
+      {% if page.allocation_lab %}
+      <div class="allocation-lab" hidden>
+        <p>{{ page.allocation_lab.result | escape }}</p>
+        <a class="button primary" href="#{{ page.allocation_lab.measure | escape }}">Сравнить аллокации</a>
+        <a class="button" href="#{{ page.allocation_lab.report | escape }}">Разобрать готовый отчёт</a>
+      </div>
+      {% endif %}
+      {% if lesson_questions.size > 0 %}<a class="button{% unless page.allocation_lab %} primary{% endunless %}" data-lesson-quiz-link href="{{ quiz_url | relative_url }}?through={{ page.lesson_number }}" hidden>Пройти квиз урока</a>{% endif %}
     </div>
     <iframe id="course-compiler" class="lesson-compiler" data-lesson="{{ page.lesson_number }}" data-course="{{ course_id }}" data-start-snippet="{{ page.browser_start_snippet | escape }}"{% if page.browser_snippets %} data-snippet-adapter="{{ page.browser_snippets | escape }}"{% endif %} title="C#-редактор и компилятор Roslyn для .NET {{ page.browser_runtime }}" src="{{ compiler_directory | prepend: '/' | append: '/' | relative_url }}?course={{ course_id }}&amp;lesson={{ page.lesson_number }}&amp;v={{ site.data.build.revision | default: 'dev' }}" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
   </div>

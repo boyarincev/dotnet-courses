@@ -22,7 +22,7 @@ const revealAnswer = row => row.getByRole("button", { name: "Показать о
 const referenceAnswer = row => row.locator(".quiz-reference-answer");
 const courseReview = page => page.locator("[data-course-review]");
 const reviewStatus = page => courseReview(page).locator("[data-course-review-status]");
-const reviewLink = page => courseReview(page).getByRole("link", { name: "Повторить сегодня" });
+const reviewLink = page => courseReview(page).getByRole("link", { name: /^Повторить / });
 const practiceKey = (kind, course, lesson = 1) => "dotnet-courses:" + kind + ":" + course + ":" + lesson;
 const lessonBadge = (page, lesson) => page.locator('.lesson-card [data-lesson-completion-badge][data-lesson="' + lesson + '"]');
 
@@ -354,7 +354,7 @@ async function verifyReviewToday(browser, course) {
         }, { course, hour });
 
         await page.reload();
-        await reviewStatus(page).filter({ hasText: "Вопросов к повторению: 2" }).waitFor();
+        await reviewLink(page).filter({ hasText: "Повторить 2 вопроса" }).waitFor();
         await reviewLink(page).waitFor();
         await reviewLink(page).click();
         assert.equal(new URL(page.url()).searchParams.get("review"), "today");
@@ -388,7 +388,7 @@ async function verifyReviewToday(browser, course) {
             if (pending.size === 0) assert.equal(await skip(page).isVisible(), false);
             await submitAnswer(page, id, "Ежедневный ответ " + id);
         }
-        const empty = page.getByText("На сегодня больше вопросов нет", { exact: true }).first();
+        const empty = page.locator("#quiz-root .notice").filter({ hasText: "Сейчас повторений нет. Ближайшее" });
         await empty.waitFor();
         assert.equal(await questions(page).count(), 0);
         assert.equal(await readRecord(page, course, fixture.unseen) ?? null, null);
@@ -403,6 +403,107 @@ async function verifyReviewToday(browser, course) {
         await empty.waitFor();
     } finally {
         await pageContext.close();
+    }
+}
+
+async function verifyReviewTimer(browser, course) {
+    const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: 390, height: 844 } });
+    try {
+        await page.clock.install({ time: new Date(+now - 60_000) });
+        await page.clock.pauseAt(now);
+        await page.goto(courseUrl(course));
+        await reviewStatus(page).waitFor();
+        assert.equal(await reviewStatus(page).innerText(), "Сейчас повторений нет.");
+        const lesson = await page.locator(".lesson-card").first().getAttribute("href");
+        const ids = await page.evaluate(async course => {
+            const engine = await window.DotnetQuizSRSReady;
+            const storage = window.DotnetQuizStorage.forCourse(course);
+            const bank = JSON.parse(document.getElementById("question-bank").textContent);
+            const ids = engine.eligible(bank, new Date()).slice(0, 3).map(q => q.id);
+            ids.forEach((id, i) => storage.grade(engine, id, "wrong", "Пока не помню", {
+                now: new Date(Date.now() + (i === 0 ? 0 : 30_000))
+            }));
+            return ids;
+        }, course);
+        await page.reload();
+        const before = await readRecord(page, course, ids[0]);
+        await reviewStatus(page).filter({ hasText: "в течение минуты" }).waitFor();
+        await page.clock.fastForward(59_999);
+        assert.equal(await reviewLink(page).isVisible(), false);
+        await page.clock.fastForward(1);
+        await reviewLink(page).filter({ hasText: "Повторить 1 вопрос" }).waitFor();
+        assert.ok(await reviewLink(page).evaluate(link => {
+            const start = document.querySelector("[data-course-start]").getBoundingClientRect();
+            const review = link.getBoundingClientRect();
+            return review.left >= start.right && review.top === start.top && review.bottom <= innerHeight;
+        }), "On mobile the review action sits next to the course start button");
+        await page.clock.fastForward(30_000);
+        assert.equal(await reviewLink(page).innerText(), "Повторить 3 вопроса");
+        assert.deepEqual(await readRecord(page, course, ids[0]), before, "Timer must not grade or reschedule");
+
+        await page.goto(new URL(lesson, site).href);
+        await reviewLink(page).filter({ hasText: "Повторить сегодня" }).waitFor();
+        await reviewStatus(page).filter({ hasText: "Вопросов к повторению: 3" }).waitFor();
+        await reviewLink(page).click();
+        for (const id of ids) await submitAnswer(page, id, "Теперь помню");
+        await page.locator("#quiz-root .notice").filter({ hasText: "Ближайшее" }).waitFor();
+    } finally {
+        await page.close();
+    }
+}
+
+async function verifyWaitingQueue(browser) {
+    const page = await browser.newPage({ serviceWorkers: "block" });
+    try {
+        await page.clock.install({ time: new Date(+now - 60_000) });
+        await page.clock.pauseAt(now);
+        await openQuiz(page, memoryCourse, "?filter=1");
+        const [first, second] = await questionIds(page);
+        await submitAnswer(page, first, "Тест", "Неверно");
+        await page.clock.fastForward(20_000);
+        await submitAnswer(page, second, "Тест", "Неверно");
+        await openQuiz(page, memoryCourse, "?review=today");
+        await page.locator("#quiz-root .notice").filter({ hasText: "в течение минуты" }).waitFor();
+        await page.clock.fastForward(40_000);
+        assert.equal(await currentQuestion(page), first);
+        assert.equal(await skip(page).isVisible(), false);
+        const input = question(page, first).getByRole("textbox");
+        await input.fill("Ответ в процессе");
+        await page.clock.fastForward(20_000);
+        assert.equal(await input.inputValue(), "Ответ в процессе");
+        assert.equal(await input.evaluate(field => document.activeElement === field), true);
+        assert.equal(await quizCount(page).innerText(), "Осталось повторить: 2");
+        await skip(page).click();
+        assert.equal(await currentQuestion(page), second);
+    } finally {
+        await page.close();
+    }
+}
+
+async function verifyAllocationLab(browser) {
+    const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: 320, height: 800 } });
+    try {
+        await page.goto(new URL("lessons/008-import-allocation-lab/", courseUrl(memoryCourse)).href);
+        const lab = page.locator(".allocation-lab");
+        await lab.waitFor({ state: "attached" });
+        assert.ok(await lab.isHidden());
+        await markPractice(page, memoryCourse, 8);
+        await page.getByText("✓ Код прошёл проверки", { exact: true }).waitFor();
+        const quiz = page.locator("[data-lesson-quiz-link]");
+        assert.equal(await quiz.evaluate(link => link.href), quizUrl(memoryCourse, "?through=8"));
+        assert.ok(await quiz.isVisible(), "A local measurement is optional");
+        for (const id of ["measure-batch", "reference-report"]) {
+            const link = lab.locator('a[href="#' + id + '"]');
+            assert.ok(await link.evaluate(a => a.getBoundingClientRect().right <= innerWidth));
+            await link.click();
+            await page.waitForURL(url => url.hash === "#" + id);
+            assert.ok(await page.locator("h2#" + id).isVisible());
+        }
+        await page.reload();
+        await quiz.waitFor();
+        await lab.getByText("Сравнить аллокации").waitFor();
+    } finally {
+        await page.close();
     }
 }
 
@@ -474,7 +575,7 @@ async function verifyQuestionBank(browser) {
         await page.reload();
         await seeded.locator("[data-question-due]").filter({ hasText: "Ждёт ответа" }).waitFor();
         await page.goto(courseUrl(mainCourse));
-        await reviewStatus(page).filter({ hasText: "Вопросов к повторению: " + completed.length }).waitFor();
+        await reviewLink(page).filter({ hasText: "Повторить " + completed.length + " вопрос" }).waitFor();
         await reviewLink(page).waitFor();
         await openQuiz(page, mainCourse);
 
@@ -767,6 +868,10 @@ async function verify() {
         await verifyLessonQuiz(browser, memoryCourse, 1);
         await verifyReviewToday(browser, mainCourse);
         await verifyReviewToday(browser, memoryCourse);
+        await verifyReviewTimer(browser, mainCourse);
+        await verifyReviewTimer(browser, memoryCourse);
+        await verifyWaitingQueue(browser);
+        await verifyAllocationLab(browser);
         await verifyFormattedPrompt(browser);
         await verifyQuestionBank(browser);
         await verifyBackup(browser, backup);

@@ -156,6 +156,31 @@ async function publishTestQuestions(page, pages, ...additions) {
     });
 }
 
+async function verifyPreviewQuiz(browser, course) {
+    const page = await browser.newPage({ serviceWorkers: "block" });
+    try {
+        await page.clock.setFixedTime(now);
+        const preview = new URL("withdrafts/quiz/?filter=all", courseUrl(course));
+        await page.goto(preview.href);
+        await questions(page).first().waitFor();
+        const drafts = (await page.locator("#question-bank").getAttribute("data-draft-lessons")).split(",");
+        const bank = JSON.parse(await page.locator("#question-bank").textContent());
+        for (const row of bank.filter(q => drafts.includes(String(q.lesson_number)))) {
+            assert.equal(await question(page, row.id).count(), 1, `Draft question must be visible before release: ${row.id}`);
+            assert.match(await question(page, row.id).locator(".question-meta").textContent(), /Черновик/);
+        }
+
+        // Even without drafts, the same question must have independent histories.
+        const id = await questions(page).first().getAttribute("data-question-id");
+        await submitAnswer(page, id, "Проверка предпросмотра");
+        await page.reload();
+        await question(page, id).locator(".question-answer-history").waitFor();
+        assert.equal(await readRecord(page, course, id), undefined);
+    } finally {
+        await page.close();
+    }
+}
+
 async function verifyLessonQuiz(browser, course, lesson) {
     const pageContext = await browser.newContext({ serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"] });
     try {
@@ -736,6 +761,8 @@ async function verifyBackup(browser, backup) {
 async function verify() {
     const browser = await chromium.launch();
     try {
+        await verifyPreviewQuiz(browser, mainCourse);
+        await verifyPreviewQuiz(browser, memoryCourse);
         const backup = await verifyLessonQuiz(browser, mainCourse, 2);
         await verifyLessonQuiz(browser, memoryCourse, 1);
         await verifyReviewToday(browser, mainCourse);

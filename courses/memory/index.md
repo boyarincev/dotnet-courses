@@ -1,5 +1,6 @@
 ---
 layout: default
+course: memory
 title: Память и аллокации в .NET
 permalink: /courses/memory/
 ---
@@ -43,5 +44,5 @@ permalink: /courses/memory/
   </details>
 </div>
 {% endcapture %}
-{% include course-lessons.html lessons=site.memory_lessons questions=site.data.memory_questions course="memory" quiz="/courses/memory/quiz/" related="/courses/csharp-dotnet-9-11/" related_label="Связанный курс: новинки .NET" overview=course_overview %}
+{% include course-lessons.html related="/courses/csharp-dotnet-9-11/" related_label="Связанный курс: новинки .NET" overview=course_overview %}
 {% include course-backup.html lessons=site.memory_lessons %}

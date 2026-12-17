@@ -1,12 +1,12 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { readFileSync, readdirSync } = require("node:fs");
-const { basename, join } = require("node:path");
+const { existsSync, readFileSync, readdirSync } = require("node:fs");
+const { basename, dirname } = require("node:path");
 
 const courses = [
-    { id: "csharp-dotnet-9-11", collection: "_lessons", taskPrefix: "TASK-" },
-    { id: "memory", collection: "_memory_lessons", taskPrefix: "ALLOC-TASK-" },
+    { id: "csharp-dotnet-9-11", collection: "_lessons", draftCollection: "_lesson_drafts", taskPrefix: "TASK-" },
+    { id: "memory", collection: "_memory_lessons", draftCollection: "_memory_lesson_drafts", taskPrefix: "ALLOC-TASK-" },
 ];
 const browserRuntimes = ["9", "10", "11"];
 
@@ -17,6 +17,7 @@ function scalar(frontMatter, key) {
 }
 
 function parseLesson(sourcePath, markdown, course) {
+    const draft = basename(dirname(sourcePath)) === course.draftCollection;
     const slug = basename(sourcePath, ".md");
     assert.match(slug, /^\d{3}-[a-z0-9-]+$/, `${sourcePath}: invalid lesson filename`);
     const number = slug.slice(0, 3);
@@ -25,11 +26,19 @@ function parseLesson(sourcePath, markdown, course) {
     const frontMatter = source.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)?.[1];
     assert.ok(frontMatter, `${sourcePath}: no front matter`);
     assert.equal(scalar(frontMatter, "lesson_number"), String(Number(number)), `${sourcePath}: lesson_number`);
-    const framework = scalar(frontMatter, "code_framework") ?? "";
-    assert.match(framework, /^net[1-9]\d*\.0$/, `${sourcePath}: code_framework must name a .NET target, e.g. net10.0`);
+    if (draft) assert.ok(scalar(frontMatter, "title")?.trim(), `${sourcePath}: missing title`);
+    const route = `courses/${course.id}/${draft ? "withdrafts/" : ""}lessons/${slug}/`;
+    const framework = scalar(frontMatter, "code_framework");
+    const lesson = { path: sourcePath, slug, number: Number(number), route, course, draft, framework };
     const browserRuntime = scalar(frontMatter, "browser_runtime");
     const startSnippet = scalar(frontMatter, "browser_start_snippet");
     const adapter = scalar(frontMatter, "browser_snippets");
+    if (draft && framework === undefined) {
+        assert.ok(browserRuntime === undefined && startSnippet === undefined && adapter === undefined,
+            `${sourcePath}: browser settings require code_framework`);
+        return lesson;
+    }
+    assert.match(framework ?? "", /^net[1-9]\d*\.0$/, `${sourcePath}: code_framework must name a .NET target, e.g. net10.0`);
     if (adapter) assert.match(adapter, /^browser-snippets(?:-[a-z0-9-]+)?\.js$/, `${sourcePath}: invalid adapter filename`);
     assert.ok(!browserRuntime || browserRuntimes.includes(browserRuntime), `${sourcePath}: unsupported browser_runtime ${browserRuntime}`);
     assert.ok(browserRuntime || !startSnippet, `${sourcePath}: browser_start_snippet requires browser_runtime`);
@@ -71,21 +80,30 @@ function parseLesson(sourcePath, markdown, course) {
     const wrongBody = wrongBodies[0][1].trim();
     assert.ok(wrongBody && !wrongBody.includes(`❌ ${taskId}:`), `${sourcePath}: invalid practice fixture`);
     return {
-        path: sourcePath, slug, number: Number(number), route: `courses/${course.id}/lessons/${slug}/`, course, framework,
+        ...lesson,
         browserRuntime, startSnippet, adapter, examples, taskId, practice: practice.text, wrongBody,
         stub: { offset: stubOffset, length: stub[0][0].length, indent: stub[0][1] },
     };
 }
 
-function discoverLessons() {
+function discoverLessons({ includeTextDrafts = false } = {}) {
     return courses.flatMap(course => {
-        const files = readdirSync(course.collection, { withFileTypes: true })
-            .filter(entry => entry.isFile() && entry.name.endsWith(".md"))
-            .map(entry => entry.name).sort();
-        return files.map(filename => {
-            const source = `${course.collection}/${filename}`;
-            return parseLesson(source, readFileSync(join(course.collection, filename), "utf8"), course);
-        });
+        const lessons = [];
+        const numbers = new Set();
+        for (const collection of [course.collection, course.draftCollection]) {
+            if (collection === course.draftCollection && !existsSync(collection)) continue;
+            const files = readdirSync(collection, { withFileTypes: true })
+                .filter(entry => entry.isFile() && entry.name.endsWith(".md"))
+                .map(entry => entry.name).sort();
+            for (const file of files) {
+                const source = `${collection}/${file}`;
+                const lesson = parseLesson(source, readFileSync(source, "utf8"), course);
+                assert.ok(!numbers.has(lesson.number), `${source}: duplicate lesson number ${lesson.number} in ${course.id}`);
+                numbers.add(lesson.number);
+                if (lesson.framework || includeTextDrafts) lessons.push(lesson);
+            }
+        }
+        return lessons;
     });
 }
 

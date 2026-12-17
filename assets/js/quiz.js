@@ -9,8 +9,14 @@
 
   const course = courseRoot.dataset.course;
   const lessonNumbers = courseRoot.dataset.lessonNumbers.split(",").map(Number).filter(number => number > 0);
-  const storage = window.DotnetQuizStorage.forCourse(course);
+  const preview = source.hasAttribute("data-draft-lessons");
+  const draftLessons = new Set(source.dataset.draftLessons?.split(","));
+  const storage = window.DotnetQuizStorage.forCourse(preview ? course + "-preview" : course);
   const bank = JSON.parse(source.textContent);
+  // Let authors check draft questions before the planned release date.
+  for (const question of bank) {
+    if (draftLessons.has(String(question.lesson_number))) delete question.available_from;
+  }
   const dateFormat = new Intl.DateTimeFormat("ru-RU", {dateStyle: "medium", timeStyle: "short"});
   const progressEvent = "dotnet-courses:progress-changed";
 
@@ -142,7 +148,7 @@
 
     document.getElementById("quiz-bank-link").hidden = questionBank;
     if (lessonQuiz) {
-      title.textContent = "Квиз урока " + lesson;
+      title.textContent = "Квиз урока " + lesson + (draftLessons.has(String(lesson)) ? " · Черновик" : "");
       const current = lessons.find(link => Number(link.dataset.lesson) === lesson);
       if (current) {
         back.href = current.href;
@@ -153,7 +159,7 @@
       if (next) {
         const link = document.getElementById("quiz-next-lesson");
         link.href = next.href;
-        link.textContent = "Следующий урок";
+        link.textContent = draftLessons.has(next.dataset.lesson) ? "Следующий урок · Черновик" : "Следующий урок";
       }
     } else if (todayQuiz) {
       title.textContent = "Повторить сегодня";
@@ -182,7 +188,8 @@
       const history = box.querySelector(".question-answer-history");
 
       box.dataset.questionId = question.id;
-      const lessonLabel = "Урок №" + question.lesson_number;
+      const lessonLabel = "Урок №" + question.lesson_number +
+        (draftLessons.has(String(question.lesson_number)) ? " · Черновик" : "");
       const lessonLink = lessons.find(link => Number(link.dataset.lesson) === Number(question.lesson_number))?.cloneNode();
       if (lessonLink) lessonLink.textContent = lessonLabel;
       box.querySelector(".question-meta").append(lessonLink ?? lessonLabel, " · " + question.id + " · " + question.tag);

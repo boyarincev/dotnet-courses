@@ -12,6 +12,12 @@ collections:
   memory_lessons:
     output: true
     permalink: /courses/memory/lessons/:name/
+  lesson_drafts:
+    output: true
+    permalink: /courses/csharp-dotnet-9-11/withdrafts/lessons/:name/
+  memory_lesson_drafts:
+    output: true
+    permalink: /courses/memory/withdrafts/lessons/:name/
 defaults:
   - scope:
       path: ""
@@ -25,6 +31,22 @@ defaults:
     values:
       layout: lesson
       course: memory
+  - scope:
+      path: ""
+      type: lesson_drafts
+    values:
+      layout: lesson
+      course: csharp-dotnet-9-11
+      with_drafts: true
+      sitemap: false
+  - scope:
+      path: ""
+      type: memory_lesson_drafts
+    values:
+      layout: lesson
+      course: memory
+      with_drafts: true
+      sitemap: false
 exclude:
   - README.md
   - Gemfile

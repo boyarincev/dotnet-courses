@@ -1,0 +1,22 @@
+{% assign course_id = page.course %}
+{% assign public_course_url = '/courses/' | append: course_id | append: '/' %}
+{% assign course_url = public_course_url %}
+{% if course_id == 'memory' %}
+  {% assign course_title = 'Память и аллокации .NET' %}
+  {% assign course_lessons = site.memory_lessons %}
+  {% assign course_drafts = site.memory_lesson_drafts %}
+  {% assign course_questions = site.data.memory_questions %}
+{% else %}
+  {% assign course_title = 'C# 13–15 и .NET 9–11' %}
+  {% assign course_lessons = site.lessons %}
+  {% assign course_drafts = site.lesson_drafts %}
+  {% assign course_questions = site.data.questions %}
+{% endif %}
+{% if page.with_drafts %}
+  {% assign course_url = course_url | append: 'withdrafts/' %}
+  {% assign course_lessons = course_lessons | concat: course_drafts | sort: 'lesson_number' %}
+{% else %}
+  {% assign published_numbers = course_lessons | map: 'lesson_number' %}
+  {% assign course_questions = course_questions | where_exp: 'question', 'published_numbers contains question.lesson_number' %}
+{% endif %}
+{% assign quiz_url = course_url | append: 'quiz/' %}

@@ -1,23 +1,34 @@
-{% assign sorted_lessons = include.lessons | sort: 'lesson_number' %}
+{% include course-data.html %}
+{% assign sorted_lessons = course_lessons | sort: 'lesson_number' %}
 {% assign first_lesson = sorted_lessons | first %}
-<div class="course-nav">
-{% if first_lesson %}
-  <a class="button primary" data-course-start="{{ include.course }}" href="{{ first_lesson.url | relative_url }}">Начать с первого урока</a>
+{% if page.with_drafts %}
+<div class="eyebrow"><a href="{{ public_course_url | relative_url }}">{{ course_title }}</a></div>
+<h1>Уроки с черновиками</h1>
+{% assign first_draft = course_drafts | sort: 'lesson_number' | first %}
+{% unless first_draft %}<p class="lead">Черновиков пока нет.</p>{% endunless %}
 {% endif %}
-  <a class="button" href="{{ include.quiz | relative_url }}">Банк вопросов</a>
+<div class="course-nav">
+{% if first_draft %}
+  <a class="button primary" href="#draft-{{ first_draft.lesson_number }}">К черновикам · {{ course_drafts.size }}</a>
+{% elsif first_lesson %}
+  <a class="button primary" data-course-start="{{ course_id }}" href="{{ first_lesson.url | relative_url }}">Начать с первого урока</a>
+{% endif %}
+  <a class="button" href="{{ quiz_url | relative_url }}">Банк вопросов</a>
+{% if include.related %}
   <a class="button" href="{{ include.related | relative_url }}">{{ include.related_label }}</a>
+{% endif %}
 </div>
 {{ include.overview }}
-{% include course-review.html course=include.course quiz=include.quiz lessons=sorted_lessons %}
-{% include course-quiz-assets.html questions=include.questions %}
+{% include course-review.html course=course_id quiz=quiz_url lessons=sorted_lessons %}
+{% include course-quiz-assets.html questions=course_questions %}
 <h2 id="course-lessons">Уроки · {{ sorted_lessons.size }}</h2>
 <div class="lessons">
 {% for lesson in sorted_lessons %}
-  <a class="lesson-card" href="{{ lesson.url | relative_url }}"{% if lesson.bonus %} data-bonus{% endif %}>
-    <small>Урок {{ lesson.lesson_number }} · {{ lesson.lesson_date }} · {{ lesson.series }}{% if lesson.bonus %} · Бонус{% endif %}{% if lesson.minutes %} · до {{ lesson.minutes }} минут{% endif %}</small>
-    {% include lesson-completion-badge.html course=include.course lesson=lesson.lesson_number %}
+  <a class="lesson-card" href="{{ lesson.url | relative_url }}"{% if lesson.with_drafts %} id="draft-{{ lesson.lesson_number }}"{% endif %}{% if lesson.bonus %} data-bonus{% endif %}>
+    <small>Урок {{ lesson.lesson_number }}{% if lesson.with_drafts %} <span class="draft-badge">Черновик</span>{% else %} · {{ lesson.lesson_date }}{% endif %}{% if lesson.series %} · {{ lesson.series | escape }}{% endif %}{% if lesson.bonus %} · Бонус{% endif %}{% if lesson.minutes %} · до {{ lesson.minutes }} минут{% endif %}</small>
+    {% if lesson.browser_runtime %}{% include lesson-completion-badge.html course=course_id lesson=lesson.lesson_number %}{% endif %}
     <h3>{{ lesson.title | escape }}</h3>
-    <p>{{ lesson.summary | escape }}</p>
+    {% if lesson.summary %}<p>{{ lesson.summary | escape }}</p>{% endif %}
     {% assign labels = "" | split: "" | push: lesson.topic_id | push: lesson.csharp_feature | push: lesson.dotnet_feature | compact | where_exp: "label", "label != empty" %}
     {% if labels.size > 0 %}<span>{{ labels | join: " · " | escape }}</span>{% endif %}
     <strong aria-hidden="true">↗</strong>

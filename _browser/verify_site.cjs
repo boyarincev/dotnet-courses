@@ -1,7 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { readdirSync, statSync } = require("node:fs");
+const { existsSync, readdirSync, statSync } = require("node:fs");
 const { join } = require("node:path");
 const { chromium } = require("playwright");
 const { courses, discoverLessons } = require("./lesson-sources.cjs");
@@ -10,7 +10,7 @@ const { prepareLesson } = require("./verify_lessons.cjs");
 const [baseUrl, siteDirectory, revision] = process.argv.slice(2);
 if (!baseUrl || !siteDirectory) throw Error("Usage: node verify_site.cjs <site-url> <site-directory> [revision]");
 const site = new URL(baseUrl);
-const lessons = discoverLessons();
+const lessons = discoverLessons({ includeTextDrafts: true });
 
 function verifyLocalFile(target, from) {
     assert.ok(target.pathname.startsWith(site.pathname), "Link points outside the Pages base URL: " + target);
@@ -28,9 +28,12 @@ async function visit(page, url) {
 
     const ids = await page.locator("[id]").evaluateAll(nodes => nodes.map(node => node.id));
     assert.equal(new Set(ids).size, ids.length, "Duplicate element ID on " + url);
+    const preview = url.pathname.includes("/withdrafts/");
+    assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), preview ? 1 : 0, url.href);
     const references = await page.locator("a[href], link[href], script[src]").evaluateAll(nodes => nodes.map(node => node.href || node.src));
     for (const reference of new Set(references)) {
         const target = new URL(reference);
+        if (!preview) assert.doesNotMatch(target.pathname, /\/withdrafts(?:\/|$)/, `Draft link on ${url}`);
         if (target.origin !== site.origin) continue;
         verifyLocalFile(target, url);
         if (target.pathname === url.pathname && target.hash) {
@@ -39,13 +42,28 @@ async function visit(page, url) {
     }
 }
 
-async function verifyLesson(page, lesson, quiz) {
+async function questionBank(page) {
+    return JSON.parse(await page.locator("#question-bank").textContent());
+}
+
+async function verifyLesson(page, lesson, quiz, bank) {
     const url = new URL(lesson.route, site);
     await visit(page, url);
+    assert.deepEqual(await questionBank(page), bank, `Unexpected question bank on ${url}`);
+    const badge = page.locator(".eyebrow .draft-badge");
+    assert.equal(await badge.count(), lesson.draft ? 1 : 0, url.href);
+    if (lesson.draft) assert.equal(await badge.textContent(), "Черновик");
     const quizLink = new URL(quiz);
     quizLink.searchParams.set("through", lesson.number);
     const links = await page.locator("a[href]").evaluateAll(anchors => anchors.map(anchor => anchor.href));
-    assert.ok(links.includes(quizLink.href), `Missing current-course quiz link on ${url}`);
+    assert.ok(links.includes(new URL("../#course-lessons", quiz).href), `Missing lesson list link on ${url}`);
+    if (bank.some(question => question.lesson_number === lesson.number)) {
+        assert.ok(links.includes(quizLink.href), `Missing current-course quiz link on ${url}`);
+    }
+    if (lesson.draft) {
+        assert.ok(!links.includes(quizLink.href.replace("/withdrafts/", "/")), `Public quiz link for draft on ${url}`);
+        if (!lesson.framework) return;
+    }
 
     const sourceBlock = id => page.locator(`pre#${id}, #${id} pre`);
     const normalize = source => source.replace(/\r\n/g, "\n").trimEnd();
@@ -106,27 +124,38 @@ async function verifyLesson(page, lesson, quiz) {
     assert.equal(await frame.getAttribute("data-start-snippet"), lesson.startSnippet, `${task}: invalid starting example`);
 }
 
-async function verifyCourse(page, course) {
-    const courseUrl = new URL(`courses/${course.id}/`, site);
+async function verifyCourse(page, course, preview) {
+    const path = `courses/${course.id}/${preview ? "withdrafts/" : ""}`;
+    const courseUrl = new URL(path, site);
     const quiz = new URL("quiz/", courseUrl);
-    const lessonDirectory = join(siteDirectory, "courses", course.id, "lessons");
-    const slugs = readdirSync(lessonDirectory, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name);
-    const courseLessons = lessons.filter(lesson => lesson.course.id === course.id);
-    assert.deepEqual(slugs.sort(), courseLessons.map(lesson => lesson.slug).sort(), `Unexpected built lessons for ${course.id}`);
-    assert.ok(slugs.length, `No built lessons for ${course.id}`);
+    const lessonDirectory = join(siteDirectory, path, "lessons");
+    const slugs = existsSync(lessonDirectory) ? readdirSync(lessonDirectory, { withFileTypes: true })
+        .filter(entry => entry.isDirectory()).map(entry => entry.name) : [];
+    const courseLessons = lessons.filter(lesson => lesson.course.id === course.id && (preview || !lesson.draft))
+        .sort((a, b) => a.number - b.number);
+    const ownPages = courseLessons.filter(lesson => lesson.draft === preview);
+    assert.deepEqual(slugs.sort(), ownPages.map(lesson => lesson.slug).sort(), `Unexpected built lessons for ${path}`);
+    assert.ok(courseLessons.length, `No built lessons for ${course.id}`);
     const numbers = courseLessons.map(lesson => lesson.number);
     assert.equal(new Set(numbers).size, numbers.length, `Duplicate lesson number in ${course.id}`);
 
     await visit(page, courseUrl);
-    const cardLinks = await page.locator("a.lesson-card").evaluateAll(cards => cards.map(card => card.href));
-    assert.deepEqual(cardLinks.sort(), courseLessons.map(lesson => new URL(lesson.route, site).href).sort(), course.id);
+    const cards = await page.locator("a.lesson-card").evaluateAll(cards => cards.map(card =>
+        [card.href, card.querySelector(".draft-badge")?.textContent ?? null]));
+    assert.deepEqual(cards, courseLessons.map(lesson =>
+        [new URL(lesson.route, site).href, lesson.draft ? "Черновик" : null]), path);
+    const indexBank = await questionBank(page);
 
     await visit(page, quiz);
     const quizRoot = page.locator("#quiz-root");
     assert.equal(await quizRoot.getAttribute("data-course"), course.id);
     const quizNumbers = (await quizRoot.getAttribute("data-lesson-numbers")).split(",").map(Number);
     assert.deepEqual(quizNumbers.sort(), [...numbers].sort(), `Missing lessons in the quiz for ${course.id}`);
-    const bank = JSON.parse(await page.locator("#question-bank").textContent());
+    const quizLinks = await page.locator("#quiz-lesson-links").evaluate(template =>
+        [...template.content.querySelectorAll("a")].map(a => a.getAttribute("href")));
+    assert.deepEqual(quizLinks.sort(), courseLessons.map(lesson => new URL(lesson.route, site).pathname).sort(), path);
+    const bank = await questionBank(page);
+    assert.deepEqual(bank, indexBank, path);
     const questionIds = new Set();
     for (const question of bank) {
         assert.match(question.id, /^[A-Z0-9]+(?:-[A-Z0-9]+)+$/, `Invalid question ID in ${course.id}`);
@@ -136,9 +165,14 @@ async function verifyCourse(page, course) {
         assert.ok(question.prompt?.trim(), `Missing prompt for question ${question.id}`);
         assert.ok(typeof question.answer === "string" && question.answer.trim(), `Missing reference answer for ${question.id}`);
     }
-    assert.deepEqual([...new Set(bank.map(question => question.lesson_number))].sort(), [...numbers].sort());
+    const prompts = await page.locator('[id^="quiz-prompt-"]').evaluateAll(nodes => nodes.map(node => node.id));
+    assert.deepEqual(prompts.sort(), bank.filter(q => q.prompt.includes("`")).map(q => "quiz-prompt-" + q.id).sort(), path);
+    for (const lesson of courseLessons.filter(lesson => !lesson.draft)) {
+        assert.ok(bank.some(q => q.lesson_number === lesson.number), `Missing questions for ${lesson.path}`);
+    }
 
-    for (const lesson of courseLessons) await verifyLesson(page, lesson, quiz);
+    for (const lesson of ownPages) await verifyLesson(page, lesson, quiz, bank);
+    return bank;
 }
 
 async function verifyGuideNavigation(page) {
@@ -178,7 +212,12 @@ async function verify() {
         await page.route("**/browser-compiler-net*/**", route => route.abort());
         await visit(page, site);
         for (const path of ["about/", "copyright/"]) await visit(page, new URL(path, site));
-        for (const course of courses) await verifyCourse(page, course);
+        for (const course of courses) {
+            const published = await verifyCourse(page, course, false);
+            const preview = await verifyCourse(page, course, true);
+            const numbers = new Set(lessons.filter(l => l.course.id === course.id && !l.draft).map(l => l.number));
+            assert.deepEqual(published, preview.filter(q => numbers.has(q.lesson_number)), course.id);
+        }
         await verifyGuideNavigation(page);
         console.log("Built site: checked internal links, guide navigation, quiz banks and the contract for every lesson");
     } finally {

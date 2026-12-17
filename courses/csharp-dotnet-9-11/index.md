@@ -1,5 +1,6 @@
 ---
 layout: default
+course: csharp-dotnet-9-11
 title: C# 13–15 и .NET 9–11
 permalink: /courses/csharp-dotnet-9-11/
 ---
@@ -24,5 +25,5 @@ permalink: /courses/csharp-dotnet-9-11/
   </details>
 </div>
 {% endcapture %}
-{% include course-lessons.html lessons=site.lessons questions=site.data.questions course="csharp-dotnet-9-11" quiz="/courses/csharp-dotnet-9-11/quiz/" related="/courses/memory/" related_label="Связанный курс: память" overview=course_overview %}
+{% include course-lessons.html related="/courses/memory/" related_label="Связанный курс: память" overview=course_overview %}
 {% include course-backup.html lessons=site.lessons %}

@@ -135,3 +135,6 @@ html.lesson-editor-expanded{overflow:hidden}
 .lesson-practice-status:has([data-lesson-quiz-link]:not([hidden])) .lesson-completion-status{color:var(--primary)}
 .lesson-completion-badge{display:inline-block;margin-inline-start:8px;border:1px solid var(--border);border-radius:99px;padding:2px 8px;background:var(--bg);color:var(--muted);font-size:12px;font-weight:700;line-height:1.4;letter-spacing:normal;text-transform:none;white-space:nowrap}
 .lesson-completion-badge[data-completed]{border-color:transparent;background:var(--light);color:var(--primary)}
+.eyebrow .draft-badge,.lesson-card .draft-badge{display:inline-block;margin-inline-start:6px;border-radius:99px;padding:3px 9px;background:#fff0cb;color:#804400;font-size:12px;font-weight:750;line-height:1.4;letter-spacing:normal;text-transform:none}
+@media(prefers-color-scheme:dark){.eyebrow .draft-badge,.lesson-card .draft-badge{background:#513717;color:#ffda91}}
+.lesson-card[id^="draft-"]{border-inline-start:4px solid #d38b21;scroll-margin-top:20px}

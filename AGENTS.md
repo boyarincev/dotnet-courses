@@ -35,7 +35,7 @@
 - Репозиторий: https://github.com/boyarincev/dotnet-courses (ветка main).
 - Публичный адрес: https://boyarincev.net/dotnet-courses/ . Для ссылок внутри Jekyll использовать Liquid `relative_url`, а не жёстко прописывать старые адреса.
 - Публичный адрес первого курса — `/courses/csharp-dotnet-9-11/`, внутренний идентификатор — `csharp-dotnet-9-11`. Использовать этот идентификатор в уроках, квизе и браузерном хранилище.
-- В _config.yml заданы две Jekyll collections: `lessons` и `memory_lessons`. Не складывать новые уроки второго курса в первую коллекцию.
+- В _config.yml для опубликованных уроков заданы коллекции `lessons` и `memory_lessons`, для черновиков — `lesson_drafts` и `memory_lesson_drafts` соответственно. Порядок предпросмотра и выпуска описан в разделе «Черновики уроков» README.md. Обратные ссылки из опубликованных уроков и запись в реестре добавлять при выпуске.
 - Программа и реестр публикаций курса нововведений: https://docs.google.com/document/d/1Z-hd2DbED0K48V5c0lrUDMBEYk0u6RjrsHGkuEvWOp8/edit .
 - Программа курса памяти (45 основных тем, 9 по readonly, 8 точек закрепления и углубления): https://docs.google.com/document/d/1K-N5uCScMxR-Y6r5xuPiOPGBm1U96L8Gj9BFJBLd1DY/edit .
 - Программа пилота по системному дизайну: https://docs.google.com/document/d/1iVetG_uTGUK3qQZA4zhC4E0hwHKPr5t-1DQXX3rpPV8/edit . Занятия доступны со страницы пилота по прямой ссылке. Общие правила редактора C#, Assert и квиза относятся к двум курсам .NET. В пилоте результатом может быть формулировка требования, расчёт или схема с критериями самопроверки.

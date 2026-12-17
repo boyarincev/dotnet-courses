@@ -89,7 +89,8 @@ async function selectVerification(lessons, env) {
 }
 
 if (require.main === module) {
-  selectVerification(discoverLessons(), process.env).then(({ lessons, reason }) => {
+  selectVerification(discoverLessons({ includeTextDrafts: true }), process.env).then(({ lessons: changed, reason }) => {
+    const lessons = changed.filter(lesson => lesson.framework);
     const paths = lessons.map(lesson => lesson.path);
     const sdkVersions = new Set(lessons.map(lesson => lesson.framework.slice(3) + ".x"));
     const rebuildCompilers = browserRuntimes.filter(runtime => process.env[`REBUILD_WASM${runtime}`] === "true");

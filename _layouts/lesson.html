@@ -1,27 +1,17 @@
 ---
 layout: default
 ---
-{% assign course_url = '/courses/csharp-dotnet-9-11/' %}
-{% assign quiz_url = '/courses/csharp-dotnet-9-11/quiz/' %}
-{% assign course_title = 'C# 13–15 и .NET 9–11' %}
-{% assign course_id = page.course | default: 'csharp-dotnet-9-11' %}
-{% assign course_lessons = site.lessons %}
-{% assign course_questions = site.data.questions %}
-{% if course_id == 'memory' %}
-  {% assign course_url = '/courses/memory/' %}
-  {% assign quiz_url = '/courses/memory/quiz/' %}
-  {% assign course_title = 'Память и аллокации .NET' %}
-  {% assign course_lessons = site.memory_lessons %}
-  {% assign course_questions = site.data.memory_questions %}
-{% endif %}
+{% include course-data.html %}
+{% assign lesson_questions = course_questions | where: 'lesson_number', page.lesson_number %}
 <div class="eyebrow">
-  <a href="{{ course_url | relative_url }}">{{ course_title }}</a> · Урок {{ page.lesson_number }} · {{ page.lesson_date }}
-  {% include lesson-completion-badge.html course=course_id lesson=page.lesson_number %}
+  <a href="{{ course_url | relative_url }}">{{ course_title }}</a> · Урок {{ page.lesson_number }}
+  {% if page.with_drafts %}<span class="draft-badge">Черновик</span>{% else %} · {{ page.lesson_date }}{% endif %}
+  {% if page.browser_runtime %}{% include lesson-completion-badge.html course=course_id lesson=page.lesson_number %}{% endif %}
 </div>
 <h1>{{ page.title | escape }}</h1>
 {% include course-review.html course=course_id quiz=quiz_url lessons=course_lessons %}
 {% include course-quiz-assets.html questions=course_questions %}
-<p class="lead">{{ page.summary | escape }}</p>
+{% if page.summary %}<p class="lead">{{ page.summary | escape }}</p>{% endif %}
 <div class="chips">{% if page.csharp_feature %}<span>{{ page.csharp_feature | escape }}</span>{% endif %}{% if page.dotnet_feature %}<span>{{ page.dotnet_feature | escape }}</span>{% endif %}{% if page.series %}<span>{{ page.series | escape }}</span>{% endif %}</div>
 {% if page.browser_start_snippet %}
 <nav class="lesson-jump-nav" aria-label="Разделы урока">
@@ -42,7 +32,7 @@ layout: default
     <div class="lesson-practice-status">
       <span id="lesson-completion-status" class="lesson-completion-status" data-course="{{ course_id }}" data-lesson="{{ page.lesson_number }}" role="status">Урок ещё не пройден.</span>
       <span class="lesson-practice-instructions" data-lesson-practice-instructions>Реши задание и запусти код. Для зачёта должны пройти все исходные проверки Assert.</span>
-      <a class="button primary" data-lesson-quiz-link href="{{ quiz_url | relative_url }}?through={{ page.lesson_number }}" hidden>Пройти квиз урока</a>
+      {% if lesson_questions.size > 0 %}<a class="button primary" data-lesson-quiz-link href="{{ quiz_url | relative_url }}?through={{ page.lesson_number }}" hidden>Пройти квиз урока</a>{% endif %}
     </div>
     <iframe id="course-compiler" class="lesson-compiler" data-lesson="{{ page.lesson_number }}" data-course="{{ course_id }}" data-start-snippet="{{ page.browser_start_snippet | escape }}"{% if page.browser_snippets %} data-snippet-adapter="{{ page.browser_snippets | escape }}"{% endif %} title="C#-редактор и компилятор Roslyn для .NET {{ page.browser_runtime }}" src="{{ compiler_directory | prepend: '/' | append: '/' | relative_url }}?course={{ course_id }}&amp;lesson={{ page.lesson_number }}&amp;v={{ site.data.build.revision | default: 'dev' }}" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
   </div>
@@ -58,4 +48,7 @@ layout: default
 {% endif %}
 <script defer src="{{ '/assets/js/course-runner.js' | relative_url }}?v={{ site.data.build.revision | default: 'dev' }}"></script>
 {% endif %}
-<div class="next"><a class="button" href="{{ course_url | relative_url }}#course-lessons">К списку уроков</a></div>
+<div class="next">
+  <a class="button" href="{{ course_url | relative_url }}#course-lessons">К списку уроков</a>
+  {% if page.with_drafts and lesson_questions.size > 0 %}<a class="button" href="{{ quiz_url | relative_url }}?through={{ page.lesson_number }}">Проверить квиз черновика</a>{% endif %}
+</div>

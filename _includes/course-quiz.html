@@ -1,13 +1,15 @@
-<div class="eyebrow"><a href="{{ include.course_url | relative_url }}">{{ include.course_title }}</a></div>
+{% include course-data.html %}
+<div class="eyebrow"><a href="{{ course_url | relative_url }}">{{ course_title }}{% if page.with_drafts %} · Уроки с черновиками{% endif %}</a></div>
 <h1 id="quiz-title">Банк вопросов</h1>
+{% if page.with_drafts %}<p class="muted">Ответы и сроки повторения в этом разделе сохраняются отдельно от обычного квиза.</p>{% endif %}
 <div class="quiz-toolbar">
   <div id="quiz-filter-control" hidden>
     <label for="quiz-filter">Уроки</label>
     <select id="quiz-filter">
       <option value="completed">Пройденные уроки</option>
       <option value="all">Все уроки</option>
-      {% for lesson in include.lessons %}
-      <option value="{{ lesson.lesson_number }}">Урок {{ lesson.lesson_number }} · {{ lesson.title | escape }}</option>
+      {% for lesson in course_lessons %}
+      <option value="{{ lesson.lesson_number }}">Урок {{ lesson.lesson_number }}{% if lesson.with_drafts %} · Черновик{% endif %} · {{ lesson.title | escape }}</option>
       {% endfor %}
     </select>
   </div>
@@ -15,25 +17,25 @@
   <a id="quiz-bank-link" href="{{ page.url | relative_url }}" hidden>Банк вопросов</a>
 </div>
 <p class="notice" id="quiz-self-assessment"><strong>Самооценка.</strong> Правильность ответа определяешь ты. Введи свой ответ, открой эталон и выбери оценку.</p>
-<section id="quiz-root" aria-label="Вопросы" data-course="{{ include.course_id }}" data-lesson-numbers="{{ include.lessons | map: 'lesson_number' | join: ',' }}"></section>
+<section id="quiz-root" aria-label="Вопросы" data-course="{{ course_id }}" data-lesson-numbers="{{ course_lessons | map: 'lesson_number' | join: ',' }}"></section>
 <section id="quiz-result" class="notice" hidden>
   <h2 tabindex="-1">Ответы сохранены</h2>
   <div class="quiz-actions">
     <button type="button" id="quiz-copy" class="button">Скопировать ответы</button>
     <button type="button" id="quiz-download" class="button">Скачать .txt</button>
-    <a id="quiz-next-lesson" class="button primary" href="{{ include.course_url | relative_url }}#course-lessons">К списку уроков</a>
+    <a id="quiz-next-lesson" class="button primary" href="{{ course_url | relative_url }}#course-lessons">К списку уроков</a>
   </div>
 </section>
 <div id="quiz-navigation" class="quiz-actions" hidden>
-  <a id="quiz-back" class="button" href="{{ include.course_url | relative_url }}#course-lessons">К списку уроков</a>
+  <a id="quiz-back" class="button" href="{{ course_url | relative_url }}#course-lessons">К списку уроков</a>
 </div>
 <p id="quiz-feedback" role="status"></p>
 <template id="quiz-lesson-links">
-  {% for lesson in include.lessons %}
+  {% for lesson in course_lessons %}
   <a data-lesson="{{ lesson.lesson_number }}" href="{{ lesson.url | relative_url }}"></a>
   {% endfor %}
 </template>
-{% for question in include.questions %}
+{% for question in course_questions %}
   {% if question.prompt contains '`' %}
 <template id="quiz-prompt-{{ question.id | escape }}">
 {{ question.prompt | markdownify }}
@@ -70,4 +72,4 @@
     </details>
   </article>
 </template>
-{% include course-quiz-assets.html questions=include.questions %}
+{% include course-quiz-assets.html questions=course_questions %}
